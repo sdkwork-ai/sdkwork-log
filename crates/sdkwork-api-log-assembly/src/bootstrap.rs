@@ -195,6 +195,7 @@ pub fn assemble_backend_business_router(
         .with_service(service)
         .with_max_body_bytes(configured_capture_body_max_bytes())
         .with_tenant_resolver(principal_tenant_user_resolver)
+        .with_organization_resolver(principal_organization_resolver)
         .with_trust_forwarded_headers(trust_forwarded_headers);
     if let Some(policy) = retention_policy {
         layer = layer.with_retention_policy(policy);
@@ -223,6 +224,16 @@ fn principal_tenant_user_resolver(
         principal.map(|value| value.user_id().to_owned()),
         principal.and_then(|value| value.display_name().map(str::to_owned)),
     )
+}
+
+/// Resolves the server-verified organization scope from the same framework
+/// principal as the tenant/user capture. `None` records the tenant-level
+/// sentinel `0`; an organization-level session records its organization id.
+fn principal_organization_resolver(extensions: &Extensions) -> Option<String> {
+    extensions
+        .get::<WebRequestContext>()
+        .and_then(|context| context.principal())
+        .and_then(|principal| principal.organization_id().map(str::to_owned))
 }
 
 fn postgres_request_log_store(

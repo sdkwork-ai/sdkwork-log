@@ -11,7 +11,7 @@ use crate::tenant_scope::{require_tenant_read, resolve_list_tenant_id};
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use sdkwork_log_core::{
-    HttpStatusClass, LogApiSurface, RequestLogListQuery, DEFAULT_LIST_PAGE_SIZE,
+    HttpStatusClass, LogApiSurface, RequestLogListQuery, RequestLogSort, DEFAULT_LIST_PAGE_SIZE,
 };
 use sdkwork_web_core::WebRequestContext;
 
@@ -50,7 +50,27 @@ fn validate_filters(query: &AdminLogListQuery) -> Result<(), ApiProblem> {
             ));
         }
     }
+    if let Some(sort) = query.sort.as_deref().map(str::trim) {
+        if !sort.is_empty() && RequestLogSort::parse_list(sort).is_none() {
+            return Err(ApiProblem::bad_request(
+                "sort must be a comma-separated list of at most 3 fields from \
+                 createdAt, durationMs, statusCode, each optionally prefixed \
+                 with - for descending",
+            ));
+        }
+    }
     Ok(())
+}
+
+/// Resolves the log row organization scope from the verified request context:
+/// the tenant-level sentinel `0` for a tenant login, the organization id for an
+/// organization login. It is never read from the request query.
+fn resolved_organization_id(ctx: &WebRequestContext) -> String {
+    ctx.organization_id()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("0")
+        .to_owned()
 }
 
 /// Maps the validated wire filters onto the framework-agnostic store query.
@@ -58,11 +78,13 @@ fn validate_filters(query: &AdminLogListQuery) -> Result<(), ApiProblem> {
 fn filtered_store_query(
     query: &AdminLogListQuery,
     tenant_id: Option<String>,
+    organization_id: String,
     page: i64,
     page_size: i64,
 ) -> RequestLogListQuery {
     let mut store_query = RequestLogListQuery::new(page, page_size);
     store_query.tenant_id = tenant_id;
+    store_query.organization_id = Some(organization_id);
     store_query.trace_id = query.trace_id.clone().filter(|value| !value.is_empty());
     store_query.request_id = query.request_id.clone().filter(|value| !value.is_empty());
     store_query.path_prefix = query
@@ -88,6 +110,15 @@ fn filtered_store_query(
         .and_then(HttpStatusClass::parse);
     store_query.duration_min = query.duration_min;
     store_query.duration_max = query.duration_max;
+    // `validate_filters` has already rejected an unparsable sort, so this
+    // parse cannot fail here; the status summary simply ignores the order.
+    store_query.sort = query
+        .sort
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .and_then(RequestLogSort::parse_list)
+        .unwrap_or_else(|| vec![RequestLogSort::DEFAULT]);
     store_query.created_from = query.created_from;
     store_query.created_to = query.created_to;
     store_query
@@ -106,12 +137,13 @@ pub async fn list_request_logs(
         async {
             require_tenant_read(&ctx)?;
             let tenant_id = resolve_list_tenant_id(&ctx, query.tenant_id.as_deref())?;
+            let organization_id = resolved_organization_id(&ctx);
             validate_filters(&query)?;
             let params = validated_offset_params(query.page, query.page_size, query.limit)
                 .map_err(|code| ApiProblem::bad_request(code.title()))?;
 
             let store_query =
-                filtered_store_query(&query, tenant_id, params.page, params.page_size);
+                filtered_store_query(&query, tenant_id, organization_id, params.page, params.page_size);
             let page = state.service.list_request_logs(store_query).await?;
             ok_json(offset_page(
                 page.items
@@ -140,6 +172,7 @@ pub async fn get_request_log(
         async {
             require_tenant_read(&ctx)?;
             let tenant_scope = resolve_list_tenant_id(&ctx, None)?;
+            let organization_scope = resolved_organization_id(&ctx);
             let row = state
                 .service
                 .get_request_log(&id)
@@ -148,6 +181,7 @@ pub async fn get_request_log(
                     Some(scope) => row.record.tenant_id.as_deref() == Some(scope.as_str()),
                     None => true,
                 })
+                .filter(|row| row.record.organization_id.as_deref() == Some(organization_scope.as_str()))
                 .ok_or_else(|| ApiProblem::not_found("request log was not found"))?;
             ok_json(LogRequestDetailEnvelope {
                 item: LogRequestDetailItem::from_row(row),
@@ -170,10 +204,12 @@ pub async fn get_request_status_summary(
         async {
             require_tenant_read(&ctx)?;
             let tenant_id = resolve_list_tenant_id(&ctx, query.tenant_id.as_deref())?;
+            let organization_id = resolved_organization_id(&ctx);
             validate_filters(&query)?;
             let store_query = filtered_store_query(
                 &query,
                 tenant_id,
+                organization_id,
                 1,
                 DEFAULT_LIST_PAGE_SIZE,
             );

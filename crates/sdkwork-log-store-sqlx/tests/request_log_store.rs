@@ -1,7 +1,8 @@
 //! Integration tests for the SQLx request log store (SQLite in-memory).
 
 use sdkwork_log_core::{
-    HttpStatusClass, LogApiSurface, RequestLogListQuery, RequestLogRecord, RequestLogStore,
+    HttpStatusClass, LogApiSurface, RequestLogListQuery, RequestLogRecord, RequestLogSortField,
+    RequestLogStore,
 };
 use sdkwork_log_store_sqlx::SqlxRequestLogStore;
 use sqlx::sqlite::SqlitePoolOptions;
@@ -21,6 +22,7 @@ fn record(trace_id: &str, request_id: &str, status: u16) -> RequestLogRecord {
         trace_id: trace_id.to_owned(),
         request_id: request_id.to_owned(),
         tenant_id: Some("100001".to_owned()),
+        organization_id: Some("0".to_owned()),
         user_id: Some("user-1".to_owned()),
         user_name: Some("测试管理员".to_owned()),
         api_surface: LogApiSurface::BackendApi,
@@ -473,6 +475,81 @@ async fn list_filters_by_duration_range() {
 
     let all = store.list(RequestLogListQuery::default()).await.expect("list");
     assert_eq!(3, all.total);
+}
+
+#[tokio::test]
+async fn list_sorts_by_duration_desc_and_asc_with_unrecorded_last() {
+    let store = SqlxRequestLogStore::new_sqlite(test_pool().await);
+    let mut slow = record("trace-slow", "req-slow", 500);
+    slow.duration_ms = Some(2500);
+    store.save(slow).await.expect("save slow");
+    let mut fast = record("trace-fast", "req-fast", 200);
+    fast.duration_ms = Some(120);
+    store.save(fast).await.expect("save fast");
+    let mut medium = record("trace-medium", "req-medium", 404);
+    medium.duration_ms = Some(750);
+    store.save(medium).await.expect("save medium");
+    let mut unrecorded = record("trace-none", "req-none", 200);
+    unrecorded.duration_ms = None;
+    store.save(unrecorded).await.expect("save unrecorded");
+
+    fn traces(rows: &[sdkwork_log_core::RequestLogRow]) -> Vec<&str> {
+        rows.iter()
+            .map(|row| row.record.trace_id.as_str())
+            .collect()
+    }
+
+    // Slowest first: the unrecorded row is last, never read as the slowest.
+    let desc = store
+        .list(
+            RequestLogListQuery::default()
+                .with_sort_field(RequestLogSortField::DurationMs, true),
+        )
+        .await
+        .expect("list duration desc");
+    assert_eq!(
+        vec!["trace-slow", "trace-medium", "trace-fast", "trace-none"],
+        traces(&desc.items)
+    );
+
+    // Fastest first: the unrecorded row is still last, never read as fastest.
+    let asc = store
+        .list(
+            RequestLogListQuery::default()
+                .with_sort_field(RequestLogSortField::DurationMs, false),
+        )
+        .await
+        .expect("list duration asc");
+    assert_eq!(
+        vec!["trace-fast", "trace-medium", "trace-slow", "trace-none"],
+        traces(&asc.items)
+    );
+
+    // Offset paging walks the duration order without repeating or skipping.
+    let second_page = store
+        .list(
+            RequestLogListQuery::new(2, 2)
+                .with_sort_field(RequestLogSortField::DurationMs, true),
+        )
+        .await
+        .expect("list duration desc page 2");
+    assert_eq!(4, second_page.total);
+    assert_eq!(vec!["trace-fast", "trace-none"], traces(&second_page.items));
+
+    // Status sort orders by code; the two 200 rows tie-break beyond the key
+    // and are asserted as a set.
+    let by_status = store
+        .list(
+            RequestLogListQuery::default()
+                .with_sort_field(RequestLogSortField::StatusCode, true),
+        )
+        .await
+        .expect("list status desc");
+    assert_eq!("trace-slow", by_status.items[0].record.trace_id);
+    assert_eq!("trace-medium", by_status.items[1].record.trace_id);
+    let mut tail = traces(&by_status.items[2..]).to_vec();
+    tail.sort_unstable();
+    assert_eq!(vec!["trace-fast", "trace-none"], tail);
 }
 
 #[tokio::test]

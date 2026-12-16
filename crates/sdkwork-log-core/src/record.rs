@@ -78,6 +78,9 @@ pub struct RequestLogRecord {
     /// Server-owned request id, kept for correlation with audit rows.
     pub request_id: String,
     pub tenant_id: Option<String>,
+    /// Server-resolved organization scope: `0` for a tenant-level login, the
+    /// organization id for an organization-level login. Never client supplied.
+    pub organization_id: Option<String>,
     pub user_id: Option<String>,
     /// Display-name snapshot of the authenticated subject
     /// (`iam_user.display_name`) captured at request time, so the row stays

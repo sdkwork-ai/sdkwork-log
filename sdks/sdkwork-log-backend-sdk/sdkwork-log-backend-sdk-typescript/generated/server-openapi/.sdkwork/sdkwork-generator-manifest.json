@@ -60,7 +60,7 @@
     },
     {
       "path": "src/api/log.ts",
-      "sha256": "3f71812636e9439f5be7ed8f57516bfad1313fb825e1ca1e7be0eabd37f8d3e8"
+      "sha256": "8c5c841e7cbb27c5c465cf1b339d23ec5f507737afdca5f3dfffc85a360d8b08"
     },
     {
       "path": "src/api/paths.ts",

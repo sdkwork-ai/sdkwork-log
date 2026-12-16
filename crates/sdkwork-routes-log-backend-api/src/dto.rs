@@ -30,6 +30,10 @@ pub struct AdminLogListQuery {
     pub duration_min: Option<i64>,
     /// Inclusive upper bound on `duration_ms` (milliseconds).
     pub duration_max: Option<i64>,
+    /// Sort keys (`API_SPEC.md` §14.1.1): comma-separated API field names
+    /// (`createdAt`, `durationMs`, `statusCode`), `-` prefix for descending,
+    /// at most three fields. Omitted means the default `-createdAt`.
+    pub sort: Option<String>,
     /// Inclusive `created_at` lower bound (epoch seconds).
     pub created_from: Option<i64>,
     /// Inclusive `created_at` upper bound (epoch seconds).
@@ -253,6 +257,7 @@ mod tests {
                 trace_id: "trace-1".to_owned(),
                 request_id: "req-1".to_owned(),
                 tenant_id: None,
+                organization_id: None,
                 user_id: None,
                 user_name: None,
                 api_surface: LogApiSurface::BackendApi,

@@ -227,6 +227,16 @@ pub fn request_log_record_from_state(
             .principal
             .as_ref()
             .map(|principal| principal.tenant_id().to_owned()),
+        organization_id: state
+            .principal
+            .as_ref()
+            .map(|principal| {
+                principal
+                    .organization_id()
+                    .filter(|value| !value.trim().is_empty())
+                    .unwrap_or("0")
+                    .to_owned()
+            }),
         user_id: state
             .principal
             .as_ref()

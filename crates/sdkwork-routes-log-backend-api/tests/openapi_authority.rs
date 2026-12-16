@@ -48,6 +48,11 @@ fn authority_openapi_document() -> Value {
     inject_query_parameters(&mut doc, paths::request_logs::PATH, &request_log_filters());
     inject_query_parameters(
         &mut doc,
+        paths::request_logs::PATH,
+        &[request_log_sort_parameter()],
+    );
+    inject_query_parameters(
+        &mut doc,
         paths::request_log_status_summary::PATH,
         &request_log_status_summary_filters(),
     );
@@ -94,6 +99,20 @@ fn request_log_filters() -> Vec<(&'static str, Value)> {
         ("created_from", json!({ "type": "string", "pattern": "^[0-9]+$" })),
         ("created_to", json!({ "type": "string", "pattern": "^[0-9]+$" })),
     ]
+}
+
+/// The list-only `sort` parameter (`API_SPEC.md` §14.1.1, §16.5): the status
+/// summary is an aggregate and publishes no ordering.
+fn request_log_sort_parameter() -> (&'static str, Value) {
+    (
+        "sort",
+        json!({
+            "type": "string",
+            "pattern": "^-?(createdAt|durationMs|statusCode)(,-?(createdAt|durationMs|statusCode)){0,2}$",
+            "example": "-durationMs",
+            "description": "Sort keys: comma-separated API field names (createdAt, durationMs, statusCode), `-` prefix for descending, at most 3 fields, no field repeated. Default is `-createdAt`. Rows with no recorded duration or status always sort last; unsupported fields are rejected."
+        }),
+    )
 }
 
 /// The status-summary operation accepts the same filters as the list (without
@@ -347,10 +366,31 @@ fn committed_openapi_publishes_status_class_filter_and_status_summary() {
         status_class["schema"]["enum"]
     );
 
+    let sort = parameters
+        .iter()
+        .find(|parameter| parameter["name"] == "sort")
+        .expect("sort list parameter");
+    assert_eq!(
+        "string",
+        sort["schema"]["type"].as_str().expect("sort type")
+    );
+    assert_eq!(
+        "^-?(createdAt|durationMs|statusCode)(,-?(createdAt|durationMs|statusCode)){0,2}$",
+        sort["schema"]["pattern"].as_str().expect("sort pattern")
+    );
+
     let summary = &committed["paths"][paths::request_log_status_summary::PATH]["get"];
     assert_eq!(
         "requestLogs.statusSummary.retrieve",
         summary["operationId"].as_str().expect("operationId")
+    );
+    assert!(
+        summary["parameters"]
+            .as_array()
+            .expect("summary parameters")
+            .iter()
+            .all(|parameter| parameter["name"] != "sort"),
+        "the aggregate operation publishes no sort order"
     );
     assert_eq!(
         "#/components/schemas/RequestLogStatusSummaryResponse",

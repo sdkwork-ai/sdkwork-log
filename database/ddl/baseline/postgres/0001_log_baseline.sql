@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS log_request (
     trace_id TEXT NOT NULL,
     request_id TEXT NOT NULL,
     tenant_id TEXT,
+    organization_id TEXT NOT NULL DEFAULT '0',
     user_id TEXT,
     user_name TEXT,
     api_surface TEXT NOT NULL,
@@ -61,6 +62,9 @@ CREATE INDEX IF NOT EXISTS idx_log_request_request
 
 CREATE INDEX IF NOT EXISTS idx_log_request_tenant
     ON log_request (tenant_id);
+
+CREATE INDEX IF NOT EXISTS idx_log_request_tenant_org
+    ON log_request (tenant_id, organization_id);
 
 CREATE INDEX IF NOT EXISTS idx_log_request_expires
     ON log_request (expires_at);

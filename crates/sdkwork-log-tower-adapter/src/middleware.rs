@@ -27,6 +27,7 @@ pub struct RequestLoggingLayer {
     service: Option<String>,
     max_body_bytes: usize,
     tenant_resolver: Option<Arc<TenantContextResolver>>,
+    organization_resolver: Option<Arc<crate::OrganizationContextResolver>>,
     path_template_resolver: Option<Arc<PathTemplateResolver>>,
     api_surface_resolver: Option<Arc<ApiSurfaceResolver>>,
     retention_policy: Option<Arc<LogRetentionPolicy>>,
@@ -43,6 +44,7 @@ impl RequestLoggingLayer {
             service: None,
             max_body_bytes: crate::DEFAULT_MAX_BODY_BUFFER_BYTES,
             tenant_resolver: None,
+            organization_resolver: None,
             path_template_resolver: None,
             api_surface_resolver: None,
             retention_policy: None,
@@ -71,6 +73,16 @@ impl RequestLoggingLayer {
         F: Fn(&http::Extensions) -> (Option<String>, Option<String>, Option<String>) + Send + Sync + 'static,
     {
         self.tenant_resolver = Some(Arc::new(resolver));
+        self
+    }
+
+    /// Resolves the verified organization scope from request extensions.
+    /// Missing values are captured as the tenant-level sentinel `0`.
+    pub fn with_organization_resolver<F>(mut self, resolver: F) -> Self
+    where
+        F: Fn(&http::Extensions) -> Option<String> + Send + Sync + 'static,
+    {
+        self.organization_resolver = Some(Arc::new(resolver));
         self
     }
 
@@ -125,6 +137,7 @@ impl<S> Layer<S> for RequestLoggingLayer {
             service: self.service.clone(),
             max_body_bytes: self.max_body_bytes,
             tenant_resolver: self.tenant_resolver.clone(),
+            organization_resolver: self.organization_resolver.clone(),
             path_template_resolver: self.path_template_resolver.clone(),
             api_surface_resolver: self.api_surface_resolver.clone(),
             retention_policy: self.retention_policy.clone(),
@@ -142,6 +155,7 @@ pub struct RequestLoggingMiddleware<S> {
     service: Option<String>,
     max_body_bytes: usize,
     tenant_resolver: Option<Arc<TenantContextResolver>>,
+    organization_resolver: Option<Arc<crate::OrganizationContextResolver>>,
     path_template_resolver: Option<Arc<PathTemplateResolver>>,
     api_surface_resolver: Option<Arc<ApiSurfaceResolver>>,
     retention_policy: Option<Arc<LogRetentionPolicy>>,
@@ -159,6 +173,7 @@ where
             service: self.service.clone(),
             max_body_bytes: self.max_body_bytes,
             tenant_resolver: self.tenant_resolver.clone(),
+            organization_resolver: self.organization_resolver.clone(),
             path_template_resolver: self.path_template_resolver.clone(),
             api_surface_resolver: self.api_surface_resolver.clone(),
             retention_policy: self.retention_policy.clone(),
@@ -208,6 +223,7 @@ where
             &parts,
             &self.service,
             &self.tenant_resolver,
+            &self.organization_resolver,
             &self.path_template_resolver,
             &self.api_surface_resolver,
             self.trust_forwarded_headers,

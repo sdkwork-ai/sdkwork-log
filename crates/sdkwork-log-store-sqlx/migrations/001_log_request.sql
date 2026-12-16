@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS log_request (
     trace_id TEXT NOT NULL,
     request_id TEXT NOT NULL,
     tenant_id TEXT,
+    organization_id TEXT NOT NULL DEFAULT '0',
     user_id TEXT,
     api_surface TEXT NOT NULL,
     path TEXT NOT NULL,

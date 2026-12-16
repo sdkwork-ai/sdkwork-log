@@ -609,6 +609,17 @@
               "pattern": "^[0-9]+$",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "description": "Sort keys: comma-separated API field names (createdAt, durationMs, statusCode), `-` prefix for descending, at most 3 fields, no field repeated. Default is `-createdAt`. Rows with no recorded duration or status always sort last; unsupported fields are rejected.",
+              "example": "-durationMs",
+              "pattern": "^-?(createdAt|durationMs|statusCode)(,-?(createdAt|durationMs|statusCode)){0,2}$",
+              "type": "string"
+            }
           }
         ],
         "responses": {

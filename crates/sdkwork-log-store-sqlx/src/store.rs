@@ -6,8 +6,8 @@ use crate::now_epoch_secs;
 use async_trait::async_trait;
 use sdkwork_log_core::{
     new_request_log_id, LogApiSurface, LogRetention, RequestLogCursor, RequestLogDurationSummary,
-    RequestLogListQuery, RequestLogPage, RequestLogRecord, RequestLogRow, RequestLogStatusSummary,
-    RequestLogStore, RequestLogStoreError,
+    RequestLogListQuery, RequestLogPage, RequestLogRecord, RequestLogRow, RequestLogSortField,
+    RequestLogStatusSummary, RequestLogStore, RequestLogStoreError,
 };
 use std::sync::Arc;
 
@@ -74,9 +74,9 @@ impl RequestLogStore for SqlxRequestLogStore {
                      (id, trace_id, request_id, tenant_id, user_id, user_name, api_surface, path, \
                       method, operation_id, service, environment, auth_mode, status_code, \
                       duration_ms, error_code, failed_stage, query_params, request_headers, \
-                      client_ip_hash, client_ip_masked, request_body, response_body, created_at, \
-                      expires_at) \
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     client_ip_hash, client_ip_masked, request_body, response_body, created_at, \
+                      expires_at, organization_id) \
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 )
                 .bind(&id)
                 .bind(&record.trace_id)
@@ -103,6 +103,7 @@ impl RequestLogStore for SqlxRequestLogStore {
                 .bind(&record.response_body)
                 .bind(now)
                 .bind(expires_at)
+                .bind(&record.organization_id)
                 .execute(pool)
                 .await
                 .map_err(|error| {
@@ -116,10 +117,10 @@ impl RequestLogStore for SqlxRequestLogStore {
                      (id, trace_id, request_id, tenant_id, user_id, user_name, api_surface, path, \
                       method, operation_id, service, environment, auth_mode, status_code, \
                       duration_ms, error_code, failed_stage, query_params, request_headers, \
-                      client_ip_hash, client_ip_masked, request_body, response_body, created_at, \
-                      expires_at) \
+                     client_ip_hash, client_ip_masked, request_body, response_body, created_at, \
+                      expires_at, organization_id) \
                      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, \
-                             $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)",
+                             $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)",
                 )
                 .bind(&id)
                 .bind(&record.trace_id)
@@ -146,6 +147,7 @@ impl RequestLogStore for SqlxRequestLogStore {
                 .bind(&record.response_body)
                 .bind(now)
                 .bind(expires_at)
+                .bind(&record.organization_id)
                 .execute(pool)
                 .await
                 .map_err(|error| {
@@ -255,6 +257,7 @@ struct LogRow {
     trace_id: String,
     request_id: String,
     tenant_id: Option<String>,
+    organization_id: Option<String>,
     user_id: Option<String>,
     user_name: Option<String>,
     api_surface: String,
@@ -286,6 +289,7 @@ impl LogRow {
                 trace_id: self.trace_id,
                 request_id: self.request_id,
                 tenant_id: self.tenant_id,
+                organization_id: self.organization_id,
                 user_id: self.user_id,
                 user_name: self.user_name,
                 api_surface: LogApiSurface::parse(&self.api_surface),
@@ -317,13 +321,14 @@ const LIST_SELECT_COLUMNS: &str = "SELECT id, trace_id, request_id, tenant_id, u
      user_name, api_surface, path, method, operation_id, service, environment, auth_mode, \
      status_code, duration_ms, error_code, failed_stage, query_params, request_headers, \
      client_ip_hash, client_ip_masked, NULL AS request_body, NULL AS response_body, \
-     created_at, expires_at \
+     created_at, expires_at, organization_id \
      FROM log_request";
 
 const FULL_SELECT_COLUMNS: &str = "SELECT id, trace_id, request_id, tenant_id, user_id, \
      user_name, api_surface, path, method, operation_id, service, environment, auth_mode, \
      status_code, duration_ms, error_code, failed_stage, query_params, request_headers, \
-     client_ip_hash, client_ip_masked, request_body, response_body, created_at, expires_at \
+     client_ip_hash, client_ip_masked, request_body, response_body, created_at, expires_at, \
+     organization_id \
      FROM log_request";
 
 /// Strict keyset seek shared by both engines: everything ordered strictly after
@@ -337,6 +342,45 @@ const FULL_SELECT_COLUMNS: &str = "SELECT id, trace_id, request_id, tenant_id, u
 /// so the index range starts at the cursor and the cost stays proportional to
 /// `page_size`. `(created_at, id)` is a strict total order here (`id` is the
 /// primary key), so no row can be skipped or repeated between pages.
+/// Builds the `ORDER BY` clause for a list query from its closed sort-key
+/// enum (static column/direction strings only, never caller text). Nullable
+/// fields pin `NULLS LAST` in both directions so a row with no recorded
+/// duration or status can never read as the slowest or fastest, and a unique
+/// tie-breaker (`id`, preceded by `created_at DESC` when `createdAt` is not
+/// already a key) keeps paging stable across pages (`API_SPEC.md` §16.5).
+fn order_by_clause(query: &RequestLogListQuery) -> String {
+    let mut clause = String::from(" ORDER BY ");
+    let mut has_created_at = false;
+    for (index, sort) in query.sort.iter().enumerate() {
+        if index > 0 {
+            clause.push_str(", ");
+        }
+        let (column, nulls_last) = match sort.field {
+            RequestLogSortField::CreatedAt => {
+                has_created_at = true;
+                ("created_at", false)
+            }
+            RequestLogSortField::DurationMs => ("duration_ms", true),
+            RequestLogSortField::StatusCode => ("status_code", true),
+        };
+        clause.push_str(column);
+        clause.push_str(if sort.is_descending() {
+            " DESC"
+        } else {
+            " ASC"
+        });
+        if nulls_last {
+            clause.push_str(" NULLS LAST");
+        }
+    }
+    if has_created_at {
+        clause.push_str(", id DESC");
+    } else {
+        clause.push_str(", created_at DESC, id DESC");
+    }
+    clause
+}
+
 macro_rules! push_keyset_seek {
     ($qb:expr, $cursor:expr) => {{
         let cursor = $cursor;
@@ -356,10 +400,15 @@ async fn list_sqlite(
     let mut select =
         sqlx::QueryBuilder::<sqlx::Sqlite>::new(LIST_SELECT_COLUMNS.to_owned() + " WHERE 1=1");
     push_filters_sqlite(&mut select, query);
-    if let Some(cursor) = &query.cursor {
-        push_keyset_seek!(select, cursor);
+    // The keyset seek tuple is defined for the default newest-first order
+    // only; a custom sort orders the rows but does not seek (see
+    // `RequestLogListQuery::sort`).
+    if query.uses_default_sort() {
+        if let Some(cursor) = &query.cursor {
+            push_keyset_seek!(select, cursor);
+        }
     }
-    select.push(" ORDER BY created_at DESC, id DESC");
+    select.push(order_by_clause(query));
     // Fetch one extra row to detect a following page without a second query.
     select
         .push(" LIMIT ")
@@ -412,10 +461,15 @@ async fn list_postgres(
     let mut select =
         sqlx::QueryBuilder::<sqlx::Postgres>::new(LIST_SELECT_COLUMNS.to_owned() + " WHERE 1=1");
     push_filters_postgres(&mut select, query);
-    if let Some(cursor) = &query.cursor {
-        push_keyset_seek!(select, cursor);
+    // The keyset seek tuple is defined for the default newest-first order
+    // only; a custom sort orders the rows but does not seek (see
+    // `RequestLogListQuery::sort`).
+    if query.uses_default_sort() {
+        if let Some(cursor) = &query.cursor {
+            push_keyset_seek!(select, cursor);
+        }
     }
-    select.push(" ORDER BY created_at DESC, id DESC");
+    select.push(order_by_clause(query));
     // Fetch one extra row to detect a following page without a second query.
     select
         .push(" LIMIT ")
@@ -623,6 +677,9 @@ fn push_filters_sqlite(
     if let Some(value) = &query.tenant_id {
         qb.push(" AND tenant_id = ").push_bind(value);
     }
+    if let Some(value) = &query.organization_id {
+        qb.push(" AND organization_id = ").push_bind(value);
+    }
     if let Some(surface) = &query.api_surface {
         qb.push(" AND api_surface = ").push_bind(surface.as_str());
     }
@@ -676,6 +733,9 @@ fn push_filters_postgres(
     }
     if let Some(value) = &query.tenant_id {
         qb.push(" AND tenant_id = ").push_bind(value);
+    }
+    if let Some(value) = &query.organization_id {
+        qb.push(" AND organization_id = ").push_bind(value);
     }
     if let Some(surface) = &query.api_surface {
         qb.push(" AND api_surface = ").push_bind(surface.as_str());

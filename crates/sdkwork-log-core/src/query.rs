@@ -210,6 +210,122 @@ impl RequestLogStatusSummary {
     }
 }
 
+/// Sortable request-log list fields, named by their API schema field names
+/// (`API_SPEC.md` §16.5: sortable fields are API field names, never column
+/// names).
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum RequestLogSortField {
+    CreatedAt,
+    DurationMs,
+    StatusCode,
+}
+
+impl RequestLogSortField {
+    /// Every sortable field.
+    pub const ALL: [Self; 3] = [Self::CreatedAt, Self::DurationMs, Self::StatusCode];
+
+    /// Canonical camelCase wire form (`createdAt`, `durationMs`, `statusCode`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::CreatedAt => "createdAt",
+            Self::DurationMs => "durationMs",
+            Self::StatusCode => "statusCode",
+        }
+    }
+
+    /// Parses a canonical wire form; anything else is rejected.
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "createdAt" => Some(Self::CreatedAt),
+            "durationMs" => Some(Self::DurationMs),
+            "statusCode" => Some(Self::StatusCode),
+            _ => None,
+        }
+    }
+}
+
+/// Sort direction for one [`RequestLogSort`].
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum RequestLogSortDirection {
+    Ascending,
+    Descending,
+}
+
+/// One sort key of a request-log list query: a sortable API field plus its
+/// direction. Rows with no recorded value for a nullable field (`durationMs`,
+/// `statusCode`) always sort last, in either direction.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct RequestLogSort {
+    pub field: RequestLogSortField,
+    pub direction: RequestLogSortDirection,
+}
+
+impl RequestLogSort {
+    /// Maximum number of sort fields one query may carry (`API_SPEC.md` §16.5).
+    pub const MAX_FIELDS: usize = 3;
+
+    /// The documented default order: newest first (`-createdAt`).
+    pub const DEFAULT: Self = Self {
+        field: RequestLogSortField::CreatedAt,
+        direction: RequestLogSortDirection::Descending,
+    };
+
+    pub const fn ascending(field: RequestLogSortField) -> Self {
+        Self {
+            field,
+            direction: RequestLogSortDirection::Ascending,
+        }
+    }
+
+    pub const fn descending(field: RequestLogSortField) -> Self {
+        Self {
+            field,
+            direction: RequestLogSortDirection::Descending,
+        }
+    }
+
+    pub const fn is_descending(self) -> bool {
+        matches!(self.direction, RequestLogSortDirection::Descending)
+    }
+
+    /// Parses the wire `sort` grammar (`API_SPEC.md` §14.1.1):
+    /// comma-separated API field names, `-` prefix for descending, at most
+    /// three fields, no field repeated. `None` rejects the whole value so the
+    /// caller can answer one validation problem instead of a partial sort.
+    pub fn parse_list(value: &str) -> Option<Vec<Self>> {
+        let mut fields: Vec<Self> = Vec::new();
+        for token in value.split(',') {
+            let token = token.trim();
+            let (descending, name) = match token.strip_prefix('-') {
+                Some(rest) => (true, rest),
+                None => (false, token),
+            };
+            let field = RequestLogSortField::parse(name)?;
+            if fields.iter().any(|existing| existing.field == field) {
+                return None;
+            }
+            fields.push(if descending {
+                Self::descending(field)
+            } else {
+                Self::ascending(field)
+            });
+            if fields.len() > Self::MAX_FIELDS {
+                return None;
+            }
+        }
+        if fields.is_empty() {
+            return None;
+        }
+        Some(fields)
+    }
+}
+
+impl fmt::Display for RequestLogSortField {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
 /// Offset-mode request log list query. Filtering, sorting, and page selection are
 /// pushed to SQL (`LIMIT`/`OFFSET`) by store implementations — never collected and
 /// sliced in process memory (`PAGINATION_SPEC.md` §2).
@@ -221,6 +337,9 @@ pub struct RequestLogListQuery {
     /// under it (`/v1/chat` also matches `/v1/chat/completions`).
     pub path_prefix: Option<String>,
     pub tenant_id: Option<String>,
+    /// Resolved organization scope filter: `0` for tenant-level rows, the
+    /// organization id for organization-level rows.
+    pub organization_id: Option<String>,
     pub api_surface: Option<LogApiSurface>,
     /// HTTP method filter (for example `GET`).
     pub method: Option<String>,
@@ -239,6 +358,17 @@ pub struct RequestLogListQuery {
     pub created_from: Option<i64>,
     /// Inclusive upper bound on `created_at` (epoch seconds).
     pub created_to: Option<i64>,
+    /// Sort keys in priority order (at most three). The default is the
+    /// documented list order, newest first (`-createdAt`). Stores push the
+    /// keys to SQL `ORDER BY` and always append a unique tie-breaker
+    /// (`created_at DESC, id DESC`, or just `id DESC` when `createdAt` is
+    /// already a key), so paging stays stable across pages.
+    ///
+    /// Keyset (`cursor`) paging is defined only for the default order: its
+    /// seek tuple is `(created_at, id)`. A keyset read with a custom sort
+    /// therefore orders by the custom keys but does not seek, so keyset
+    /// readers that need a different order must page by number instead.
+    pub sort: Vec<RequestLogSort>,
     /// 1-based page number.
     pub page: i64,
     /// Rows per page, clamped to `1..=MAX_LIST_PAGE_SIZE`.
@@ -283,6 +413,7 @@ impl RequestLogListQuery {
             request_id: None,
             path_prefix: None,
             tenant_id: None,
+            organization_id: None,
             api_surface: None,
             method: None,
             operation_id: None,
@@ -293,6 +424,7 @@ impl RequestLogListQuery {
             duration_max: None,
             created_from: None,
             created_to: None,
+            sort: vec![RequestLogSort::DEFAULT],
             page: page.max(1),
             page_size: page_size.clamp(1, MAX_LIST_PAGE_SIZE),
             cursor: None,
@@ -330,6 +462,11 @@ impl RequestLogListQuery {
 
     pub fn with_tenant_id(mut self, tenant_id: impl Into<String>) -> Self {
         self.tenant_id = Some(tenant_id.into());
+        self
+    }
+
+    pub fn with_organization_id(mut self, organization_id: impl Into<String>) -> Self {
+        self.organization_id = Some(organization_id.into());
         self
     }
 
@@ -377,6 +514,33 @@ impl RequestLogListQuery {
         self.created_from = Some(from);
         self.created_to = Some(to);
         self
+    }
+
+    /// Replaces the sort keys. An empty list restores the documented default
+    /// order instead of publishing an unordered (unstable) page.
+    pub fn with_sort(mut self, sort: Vec<RequestLogSort>) -> Self {
+        self.sort = if sort.is_empty() {
+            vec![RequestLogSort::DEFAULT]
+        } else {
+            sort.into_iter().take(RequestLogSort::MAX_FIELDS).collect()
+        };
+        self
+    }
+
+    /// Sorts by one field in one direction (for example slowest first:
+    /// `with_sort_field(RequestLogSortField::DurationMs, true)`).
+    pub fn with_sort_field(mut self, field: RequestLogSortField, descending: bool) -> Self {
+        self.sort = vec![if descending {
+            RequestLogSort::descending(field)
+        } else {
+            RequestLogSort::ascending(field)
+        }];
+        self
+    }
+
+    /// Whether this query carries the documented default order.
+    pub fn uses_default_sort(&self) -> bool {
+        self.sort.len() == 1 && self.sort[0] == RequestLogSort::DEFAULT
     }
 
     pub fn offset(&self) -> i64 {
@@ -531,6 +695,66 @@ mod tests {
             ..complete
         }
         .is_consistent());
+    }
+
+    #[test]
+    fn sort_fields_round_trip_canonical_wire_names() {
+        for field in RequestLogSortField::ALL {
+            assert_eq!(Some(field), RequestLogSortField::parse(field.as_str()));
+        }
+        assert_eq!(None, RequestLogSortField::parse("duration_ms"));
+        assert_eq!(None, RequestLogSortField::parse("id"));
+        assert_eq!("durationMs", RequestLogSortField::DurationMs.to_string());
+    }
+
+    #[test]
+    fn sort_parse_list_accepts_the_wire_grammar() {
+        assert_eq!(
+            Some(vec![RequestLogSort::descending(RequestLogSortField::DurationMs)]),
+            RequestLogSort::parse_list("-durationMs")
+        );
+        assert_eq!(
+            Some(vec![RequestLogSort::ascending(RequestLogSortField::DurationMs)]),
+            RequestLogSort::parse_list("durationMs")
+        );
+        assert_eq!(
+            Some(vec![
+                RequestLogSort::descending(RequestLogSortField::DurationMs),
+                RequestLogSort::ascending(RequestLogSortField::CreatedAt),
+            ]),
+            RequestLogSort::parse_list("-durationMs,createdAt")
+        );
+    }
+
+    #[test]
+    fn sort_parse_list_rejects_unknown_repeated_and_excess_fields() {
+        assert_eq!(None, RequestLogSort::parse_list(""));
+        assert_eq!(None, RequestLogSort::parse_list("-unknown"));
+        assert_eq!(None, RequestLogSort::parse_list("durationMs,-durationMs"));
+        assert_eq!(None, RequestLogSort::parse_list("-durationMs,createdAt,statusCode,durationMs"));
+        assert_eq!(None, RequestLogSort::parse_list("-"));
+        assert_eq!(None, RequestLogSort::parse_list("durationMs,"));
+    }
+
+    #[test]
+    fn default_query_uses_documented_newest_first_sort() {
+        let query = RequestLogListQuery::default();
+        assert!(query.uses_default_sort());
+        assert_eq!(vec![RequestLogSort::DEFAULT], query.sort);
+    }
+
+    #[test]
+    fn sort_builder_sets_and_restores_order() {
+        let slowest = RequestLogListQuery::default()
+            .with_sort_field(RequestLogSortField::DurationMs, true);
+        assert_eq!(
+            vec![RequestLogSort::descending(RequestLogSortField::DurationMs)],
+            slowest.sort
+        );
+        assert!(!slowest.uses_default_sort());
+
+        let restored = slowest.with_sort(Vec::new());
+        assert!(restored.uses_default_sort());
     }
 
     #[test]

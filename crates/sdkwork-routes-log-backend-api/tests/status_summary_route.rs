@@ -8,8 +8,8 @@ use axum::http::{Request, StatusCode};
 use axum::Extension;
 use sdkwork_log_core::{
     HttpStatusClass, RequestLogDurationSummary, RequestLogListQuery, RequestLogPage,
-    RequestLogRecord, RequestLogRow, RequestLogStatusSummary, RequestLogStore,
-    RequestLogStoreError,
+    RequestLogRecord, RequestLogRow, RequestLogSort, RequestLogSortField,
+    RequestLogStatusSummary, RequestLogStore, RequestLogStoreError,
 };
 use sdkwork_routes_log_backend_api::build_router;
 use sdkwork_web_core::{
@@ -77,6 +77,54 @@ impl RequestLogStore for SummaryStore {
     }
 }
 
+/// Store double for the list route: records the received query and returns
+/// an empty page so the test can assert the parsed sort reached the store.
+#[derive(Default)]
+struct ListStore {
+    received: Mutex<Option<RequestLogListQuery>>,
+}
+
+#[async_trait::async_trait]
+impl RequestLogStore for ListStore {
+    async fn save(&self, _record: RequestLogRecord) -> Result<(), RequestLogStoreError> {
+        Ok(())
+    }
+
+    async fn list(
+        &self,
+        query: RequestLogListQuery,
+    ) -> Result<RequestLogPage, RequestLogStoreError> {
+        *self.received.lock().expect("received lock") = Some(query);
+        Ok(RequestLogPage {
+            items: Vec::new(),
+            total: 0,
+            has_more: false,
+            next_cursor: None,
+        })
+    }
+
+    async fn count(
+        &self,
+        _query: RequestLogListQuery,
+    ) -> Result<i64, RequestLogStoreError> {
+        Ok(0)
+    }
+
+    async fn get_by_id(
+        &self,
+        _id: &str,
+    ) -> Result<Option<RequestLogRow>, RequestLogStoreError> {
+        Ok(None)
+    }
+
+    async fn status_summary(
+        &self,
+        _query: RequestLogListQuery,
+    ) -> Result<RequestLogStatusSummary, RequestLogStoreError> {
+        Ok(RequestLogStatusSummary::default())
+    }
+}
+
 fn request_context() -> WebRequestContext {
     let principal = WebRequestPrincipal::builder()
         .tenant_id("100001")
@@ -114,8 +162,7 @@ fn request_context() -> WebRequestContext {
     }
 }
 
-async fn get(store: Arc<SummaryStore>, uri: &str) -> axum::response::Response {
-    let store: Arc<dyn RequestLogStore> = store;
+async fn get(store: Arc<dyn RequestLogStore>, uri: &str) -> axum::response::Response {
     let app = build_router(store).layer(Extension(request_context()));
     app.oneshot(
         Request::builder()
@@ -206,4 +253,51 @@ async fn status_summary_route_rejects_an_unknown_status_class() {
         "invalid filter value maps to the platform bad-request problem code"
     );
     assert!(json["traceId"].as_str().is_some_and(|value| !value.is_empty()));
+}
+
+#[tokio::test]
+async fn list_route_parses_sort_into_the_store_query() {
+    let store = Arc::new(ListStore::default());
+    let response = tokio::time::timeout(
+        Duration::from_secs(10),
+        get(
+            store.clone(),
+            "/backend/v3/api/log/request_logs?sort=-durationMs,createdAt",
+        ),
+    )
+    .await
+    .expect("timeout");
+    assert_eq!(StatusCode::OK, response.status());
+
+    let received = store
+        .received
+        .lock()
+        .expect("received lock")
+        .clone()
+        .expect("store query");
+    assert_eq!(
+        vec![
+            RequestLogSort::descending(RequestLogSortField::DurationMs),
+            RequestLogSort::ascending(RequestLogSortField::CreatedAt),
+        ],
+        received.sort
+    );
+}
+
+#[tokio::test]
+async fn list_route_rejects_an_unknown_sort_field() {
+    let store = Arc::new(ListStore::default());
+    let response = tokio::time::timeout(
+        Duration::from_secs(10),
+        get(store, "/backend/v3/api/log/request_logs?sort=-bogus"),
+    )
+    .await
+    .expect("timeout");
+    assert_eq!(StatusCode::BAD_REQUEST, response.status());
+    let json = body_json(response).await;
+    assert_eq!(
+        40001,
+        json["code"].as_i64().expect("numeric problem code"),
+        "invalid sort value maps to the platform bad-request problem code"
+    );
 }

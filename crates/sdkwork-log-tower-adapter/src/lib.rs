@@ -56,6 +56,12 @@ pub type TenantContextResolver = dyn Fn(&http::Extensions) -> (Option<String>, O
     + Send
     + Sync;
 
+/// Resolves the server-scoped organization id from request extensions. The
+/// hosting application returns `None` for a tenant-level login (the capture
+/// layer records the `0` sentinel) or the verified organization id.
+pub type OrganizationContextResolver =
+    dyn Fn(&http::Extensions) -> Option<String> + Send + Sync;
+
 /// Route-template resolver: maps `(extensions, raw_path)` to the redacted
 /// route template (`OBSERVABILITY_SPEC.md` §2 requires templates, never raw
 /// paths). Defaults to the raw path when not supplied.

@@ -14,6 +14,7 @@ pub(crate) fn build_record_metadata(
     parts: &http::request::Parts,
     service: &Option<String>,
     tenant_resolver: &Option<Arc<crate::TenantContextResolver>>,
+    organization_resolver: &Option<Arc<crate::OrganizationContextResolver>>,
     path_template_resolver: &Option<Arc<crate::PathTemplateResolver>>,
     api_surface_resolver: &Option<Arc<crate::ApiSurfaceResolver>>,
     trust_forwarded_headers: bool,
@@ -27,6 +28,12 @@ pub(crate) fn build_record_metadata(
         Some(resolver) => resolver(&parts.extensions),
         None => (None, None, None),
     };
+    let organization_id = organization_resolver
+        .as_ref()
+        .and_then(|resolver| resolver(&parts.extensions))
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .or_else(|| Some("0".to_owned()));
     let (client_ip_hash, client_ip_masked) = match extract_client_ip(parts, trust_forwarded_headers) {
         Some(ip) => (
             Some(sdkwork_log_core::hash_client_ip(ip)),
@@ -66,6 +73,7 @@ pub(crate) fn build_record_metadata(
         trace_id,
         request_id,
         tenant_id,
+        organization_id,
         user_id,
         user_name,
         api_surface,

@@ -72,6 +72,7 @@ export interface LogRequestLogsListParams {
   durationMax?: string;
   createdFrom?: string;
   createdTo?: string;
+  sort?: string;
 }
 
 export class LogRequestLogsApi {
@@ -105,6 +106,7 @@ export class LogRequestLogsApi {
       { name: 'duration_max', value: params?.durationMax, style: 'form', explode: true, allowReserved: false },
       { name: 'created_from', value: params?.createdFrom, style: 'form', explode: true, allowReserved: false },
       { name: 'created_to', value: params?.createdTo, style: 'form', explode: true, allowReserved: false },
+      { name: 'sort', value: params?.sort, style: 'form', explode: true, allowReserved: false },
     ]);
     return this.client.request<SdkWorkPageData>(appendQueryString(backendApiPath(`/log/request_logs`), query), { ...(requestOptions?.signal !== undefined ? { signal: requestOptions.signal } : {}), ...(requestOptions?.timeout !== undefined ? { timeout: requestOptions.timeout } : {}), method: 'GET' as any, sdkworkUnwrapKind: 'page' });
   }
