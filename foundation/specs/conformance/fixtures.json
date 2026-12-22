@@ -1,0 +1,1314 @@
+{
+  "version": "0.1.0",
+  "redaction": {
+    "is_sensitive_key": [
+      {
+        "args": {
+          "key": "Authorization"
+        },
+        "output": true
+      },
+      {
+        "args": {
+          "key": "x-api-key"
+        },
+        "output": true
+      },
+      {
+        "args": {
+          "key": "accessToken"
+        },
+        "output": true
+      },
+      {
+        "args": {
+          "key": "verification_code"
+        },
+        "output": true
+      },
+      {
+        "args": {
+          "key": "userName"
+        },
+        "output": false
+      },
+      {
+        "args": {
+          "key": "requestId"
+        },
+        "output": false
+      }
+    ],
+    "redact_text": [
+      {
+        "args": {
+          "text": "Authorization: Bearer abc.def-123"
+        },
+        "output": "Authorization: Bearer [REDACTED]"
+      },
+      {
+        "args": {
+          "text": "password=hunter2, next=ok"
+        },
+        "output": "password=[REDACTED], next=ok"
+      },
+      {
+        "args": {
+          "text": "api_key: sk_live_12345 and token=xyz"
+        },
+        "output": "api_key: [REDACTED] and token=[REDACTED]"
+      },
+      {
+        "args": {
+          "text": "no secrets here"
+        },
+        "output": "no secrets here"
+      }
+    ],
+    "sanitize_attributes": [
+      {
+        "args": {
+          "attributes": {
+            "user": "alice",
+            "password": "hunter2",
+            "headers": {
+              "Authorization": "Bearer abc"
+            },
+            "nested": [
+              {
+                "token": "t1",
+                "safe": "Bearer xyz"
+              },
+              "Bearer standalone"
+            ]
+          }
+        },
+        "output": {
+          "user": "alice",
+          "password": "[REDACTED]",
+          "headers": {
+            "Authorization": "[REDACTED]"
+          },
+          "nested": [
+            {
+              "token": "[REDACTED]",
+              "safe": "Bearer [REDACTED]"
+            },
+            "Bearer [REDACTED]"
+          ]
+        }
+      }
+    ]
+  },
+  "canonical": {
+    "canonical_json": [
+      {
+        "args": {
+          "value": {
+            "b": 1,
+            "a": [
+              true,
+              null,
+              "café <>&/\n"
+            ]
+          }
+        },
+        "output": "{\"a\":[true,null,\"café <>&/\\n\"],\"b\":1}"
+      }
+    ],
+    "sha256_hex": [
+      {
+        "args": {
+          "text": "hello"
+        },
+        "output": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+      },
+      {
+        "args": {
+          "text": ""
+        },
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "args": {
+          "text": "sdkwork-log"
+        },
+          "output": "4cd1ded3f32c27d7ce4fa7090e9514d6609258299e2c7aac2f9b82d95d8a4f32"
+      }
+    ]
+  },
+  "error": {
+    "fingerprint": [
+      {
+        "args": {
+          "code": "50001",
+          "type": "RepositoryError",
+          "operation_id": "datacenter.overview.retrieve",
+          "first_frame": {
+            "function": "load_overview",
+            "file": "postgres.rs",
+            "line": 123
+          }
+        },
+        "output": "v1:17d62122d9cd75946ad7485eb5a01e02d790d0dade736c3bae5872135ea4c91f"
+      },
+      {
+        "args": {
+          "code": "CLOUDROUTER_AUDIT_QUERY_FAILED",
+          "type": "sqlx::Error",
+          "operation_id": null,
+          "first_frame": null
+        },
+        "output": "v1:765abfae895ad90cf9414987daa0d5d6307a9a21c8916b5b861783fa68a935a6"
+      },
+      {
+        "args": {
+          "code": "50001",
+          "type": "RepositoryError",
+          "operation_id": null,
+          "first_frame": {
+            "file": "postgres.rs",
+            "line": 123
+          }
+        },
+        "output": "v1:263c62d59b3c7510a5d4ffdc9a47a67915c14c07fd3f9bf42a3515a6e58cc09a"
+      }
+    ],
+    "build_error": [
+      {
+        "args": {
+          "parts": {
+            "code": "50001",
+            "type": "RepositoryError",
+            "message": "failed to load datacenter overview",
+            "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+            "frames": [
+              {
+                "function": "load_overview",
+                "file": "postgres.rs",
+                "line": 123,
+                "column": 9,
+                "inApp": true
+              }
+            ],
+            "causes": [
+              {
+                "type": "sqlx::Error",
+                "code": "42P01",
+                "message": "database query failed"
+              }
+            ],
+            "retryable": true,
+            "escaped": false,
+            "fatal": false
+          },
+          "operation_id": "datacenter.overview.retrieve"
+        },
+        "output": {
+          "code": "50001",
+          "type": "RepositoryError",
+          "message": "failed to load datacenter overview",
+          "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+          "frames": [
+            {
+              "function": "load_overview",
+              "file": "postgres.rs",
+              "line": 123,
+              "column": 9,
+              "inApp": true
+            }
+          ],
+          "causes": [
+            {
+              "type": "sqlx::Error",
+              "code": "42P01",
+              "message": "database query failed"
+            }
+          ],
+          "retryable": true,
+          "escaped": false,
+          "fatal": false,
+          "fingerprint": "v1:17d62122d9cd75946ad7485eb5a01e02d790d0dade736c3bae5872135ea4c91f"
+        }
+      },
+      {
+        "args": {
+          "parts": {
+            "code": "50001",
+            "type": "RepositoryError",
+            "message": "process failed",
+            "stack": "RepositoryError: process failed",
+            "fatal": true
+          },
+          "operation_id": null
+        },
+        "output": {
+          "code": "50001",
+          "type": "RepositoryError",
+          "message": "process failed",
+          "stack": "RepositoryError: process failed",
+          "fatal": true,
+          "escaped": true,
+          "fingerprint": "v1:17b03103506c26c65c1d73d50fe948333029c62bfb92b20a3b14e59d51c14e10"
+        }
+      },
+      {
+        "args": {
+          "parts": {
+            "code": "50001",
+            "type": "RepositoryError",
+            "message": "minimal"
+          },
+          "operation_id": null
+        },
+        "output": {
+          "code": "50001",
+          "type": "RepositoryError",
+          "message": "minimal",
+          "fingerprint": "v1:17b03103506c26c65c1d73d50fe948333029c62bfb92b20a3b14e59d51c14e10"
+        }
+      },
+      {
+        "args": {
+          "parts": {
+            "code": "50001",
+            "type": "RepositoryError"
+          },
+          "operation_id": null
+        },
+        "output": null
+      }
+    ]
+  },
+  "record": {
+    "validate_record": [
+      {
+        "args": {
+          "record": {
+            "timestamp": "2026-12-22T06:47:24.984Z",
+            "schemaVersion": "sdkwork.log.v1",
+            "level": "ERROR",
+            "message": "datacenter overview query failed",
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a",
+            "logger": "sdkwork_cloudrouter_admin_data_center::postgres",
+            "event": "datacenter.overview.load_failed",
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "error": {
+              "code": "50001",
+              "type": "RepositoryError",
+              "message": "failed to load datacenter overview",
+              "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)"
+            }
+          }
+        },
+        "output": []
+      },
+      {
+        "args": {
+          "record": {
+            "level": "INFO",
+            "message": "hello"
+          }
+        },
+        "output": [
+          "missing:timestamp",
+          "missing:service",
+          "missing:serviceVersion",
+          "missing:environment",
+          "missing:instance",
+          "missing:logger"
+        ]
+      },
+      {
+        "args": {
+          "record": {
+            "timestamp": "2026-12-22T06:47:24.984Z",
+            "schemaVersion": "sdkwork.log.v1",
+            "level": "ERROR",
+            "message": "datacenter overview query failed",
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a",
+            "logger": "sdkwork_cloudrouter_admin_data_center::postgres"
+          }
+        },
+        "output": [
+          "missing:event",
+          "missing:traceId",
+          "missing:error"
+        ]
+      },
+      {
+        "args": {
+          "record": {
+            "timestamp": "2026-12-22T06:47:24.984Z",
+            "schemaVersion": "sdkwork.log.v1",
+            "level": "FATAL",
+            "message": "datacenter overview query failed",
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a",
+            "logger": "sdkwork_cloudrouter_admin_data_center::postgres",
+            "event": "datacenter.overview.load_failed",
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "error": {
+              "code": "50001",
+              "type": "RepositoryError",
+              "message": "failed to load datacenter overview",
+              "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)"
+            }
+          }
+        },
+        "output": [
+          "invalid:level"
+        ]
+      },
+      {
+        "args": {
+          "record": {
+            "timestamp": "2026-12-22T06:47:24.984Z",
+            "schemaVersion": "sdkwork.log.v2",
+            "level": "ERROR",
+            "message": "datacenter overview query failed",
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a",
+            "logger": "sdkwork_cloudrouter_admin_data_center::postgres",
+            "event": "datacenter.overview.load_failed",
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "error": {
+              "code": "50001",
+              "type": "RepositoryError",
+              "message": "failed to load datacenter overview",
+              "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)"
+            }
+          }
+        },
+        "output": [
+          "invalid:schemaVersion"
+        ]
+      },
+      {
+        "args": {
+          "record": {
+            "timestamp": "2026-12-22T06:47:24.984Z",
+            "schemaVersion": "sdkwork.log.v1",
+            "level": "ERROR",
+            "message": "datacenter overview query failed",
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a",
+            "logger": "sdkwork_cloudrouter_admin_data_center::postgres",
+            "event": "datacenter.overview.load_failed",
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "error": {
+              "code": "50001",
+              "type": "RepositoryError",
+              "message": "failed to load datacenter overview"
+            }
+          }
+        },
+        "output": [
+          "missing:error.stack"
+        ]
+      },
+      {
+        "args": {
+          "record": {
+            "timestamp": "2026-12-22T06:47:24.984Z",
+            "schemaVersion": "sdkwork.log.v1",
+            "level": "ERROR",
+            "message": "datacenter overview query failed",
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a",
+            "logger": "sdkwork_cloudrouter_admin_data_center::postgres",
+            "event": "datacenter.overview.load_failed",
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "error": {
+              "code": "50001",
+              "type": "RepositoryError",
+              "message": "failed to load datacenter overview",
+              "stackState": "unavailable",
+              "stackReason": "runtime stack capture disabled"
+            }
+          }
+        },
+        "output": []
+      },
+      {
+        "args": {
+          "record": {
+            "timestamp": "2026-12-22T06:47:24.984Z",
+            "schemaVersion": "sdkwork.log.v1",
+            "level": "ERROR",
+            "message": "datacenter overview query failed",
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a",
+            "logger": "sdkwork_cloudrouter_admin_data_center::postgres",
+            "event": "datacenter.overview.load_failed",
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "error": {
+              "code": "50001",
+              "type": "RepositoryError",
+              "message": "failed to load datacenter overview",
+              "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+              "fatal": true
+            }
+          }
+        },
+        "output": [
+          "invalid:error.fatal"
+        ]
+      }
+    ],
+    "serialize_record": [
+      {
+        "args": {
+          "record": {
+            "timestamp": "2026-12-22T06:47:24.984Z",
+            "schemaVersion": "sdkwork.log.v1",
+            "level": "ERROR",
+            "message": "datacenter overview query failed",
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a",
+            "logger": "sdkwork_cloudrouter_admin_data_center::postgres",
+            "event": "datacenter.overview.load_failed",
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "error": {
+              "code": "50001",
+              "type": "RepositoryError",
+              "message": "failed to load datacenter overview",
+              "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)"
+            }
+          }
+        },
+        "output": "{\"environment\":\"production\",\"error\":{\"code\":\"50001\",\"message\":\"failed to load datacenter overview\",\"stack\":\"RepositoryError: failed to load datacenter overview\\n    at load_overview (postgres.rs:123:9)\",\"type\":\"RepositoryError\"},\"event\":\"datacenter.overview.load_failed\",\"instance\":\"7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a\",\"level\":\"ERROR\",\"logger\":\"sdkwork_cloudrouter_admin_data_center::postgres\",\"message\":\"datacenter overview query failed\",\"schemaVersion\":\"sdkwork.log.v1\",\"service\":\"sdkwork-cloudrouter-backend-api\",\"serviceVersion\":\"0.4.20+735329851\",\"timestamp\":\"2026-12-22T06:47:24.984Z\",\"traceId\":\"a7a462ed-6c34-42d8-9cf7-165b7f40ebc4\"}\n"
+      }
+    ]
+  },
+  "context_pack": {
+    "finalize_context_pack": [
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            }
+          }
+        },
+        "output": {
+          "schemaVersion": "sdkwork.log-context.v1",
+          "generatedAt": "2026-12-22T06:48:02.120Z",
+          "profile": "compact",
+          "budget": {
+            "maxTokens": 2000,
+            "estimatedTokens": 100,
+            "tokenizer": "estimate:chars4",
+            "truncated": false
+          },
+          "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+          "incident": {
+            "event": "datacenter.overview.load_failed",
+            "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+            "error": {
+              "code": "50001",
+              "type": "RepositoryError",
+              "message": "failed to load datacenter overview",
+              "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+              "frames": [
+                {
+                  "function": "load_overview",
+                  "file": "postgres.rs",
+                  "line": 123,
+                  "column": 9,
+                  "inApp": true
+                }
+              ]
+            }
+          },
+          "serviceContext": {
+            "service": "sdkwork-cloudrouter-backend-api",
+            "serviceVersion": "0.4.20+735329851",
+            "environment": "production",
+            "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+          },
+          "correlation": {
+            "operationId": "datacenter.overview.retrieve",
+            "route": "/backend/v3/api/datacenter/overview",
+            "method": "GET",
+            "status": 500,
+            "apiSurface": "backend-api"
+          },
+          "evidence": {
+            "window": {
+              "from": "2026-12-22T06:47:24.000Z",
+              "to": "2026-12-22T06:47:25.000Z"
+            },
+            "events": [],
+            "includedCount": 0,
+            "omittedCount": 0
+          },
+          "redaction": {
+            "applied": true,
+            "policyVersion": "2026-12"
+          },
+          "provenance": {
+            "source": "log-store",
+            "generatedBy": "sdkwork-log-context/1.0",
+            "contentTrust": "untrusted-data"
+          },
+          "contentHash": "sha256:511242990ec093b690ba1777636fc50f125f5f7364793b65de33684cc00869ef"
+        }
+      }
+    ],
+    "verify_content_hash": [
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:511242990ec093b690ba1777636fc50f125f5f7364793b65de33684cc00869ef"
+          }
+        },
+        "output": true
+      },
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        "output": false
+      }
+    ],
+    "validate_context_pack": [
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:511242990ec093b690ba1777636fc50f125f5f7364793b65de33684cc00869ef"
+          }
+        },
+        "output": []
+      },
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:06a8e317809b7d985836c11bc216c1c8622b789cff37f726038d046e5f4a6890"
+          }
+        },
+        "output": [
+          "missing:incident"
+        ]
+      },
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v2",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:28a2a079c387775c8a39127a9a08fa3b14ffafe9d2ca72cbe09a2e56b50cff2c"
+          }
+        },
+        "output": [
+          "invalid:schemaVersion"
+        ]
+      },
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "huge",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:2f58c2f9ec910d38d866435efa96157b086d3515a393a20a3ffa944d88af733f"
+          }
+        },
+        "output": [
+          "invalid:profile"
+        ]
+      },
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": false,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:4569a3dc647c48ac6f007b91927c9770f7521aeddca2ba9dda776ec8b0f81240"
+          }
+        },
+        "output": [
+          "invalid:redaction.applied"
+        ]
+      },
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "trusted"
+            },
+            "contentHash": "sha256:3dd6c100a3870e2d025d5b410a4001fc805913156e9b6effe7eb212598af601f"
+          }
+        },
+        "output": [
+          "invalid:provenance.contentTrust"
+        ]
+      },
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 3000,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:0d6bbd913c3889dd3efe1541ddba6c7e5916bb90b38537111b5588d7fc6bf0cb"
+          }
+        },
+        "output": [
+          "invalid:budget"
+        ]
+      },
+      {
+        "args": {
+          "pack": {
+            "schemaVersion": "sdkwork.log-context.v1",
+            "generatedAt": "2026-12-22T06:48:02.120Z",
+            "profile": "compact",
+            "budget": {
+              "maxTokens": 2000,
+              "estimatedTokens": 100,
+              "tokenizer": "estimate:chars4",
+              "truncated": false
+            },
+            "traceId": "a7a462ed-6c34-42d8-9cf7-165b7f40ebc4",
+            "incident": {
+              "event": "datacenter.overview.load_failed",
+              "fingerprint": "v1:7d3f0b0689b11d025acf9f888d6decf3f6d19ee592e02b2f56b3b59820a16971",
+              "error": {
+                "code": "50001",
+                "type": "RepositoryError",
+                "message": "failed to load datacenter overview",
+                "stack": "RepositoryError: failed to load datacenter overview\n    at load_overview (postgres.rs:123:9)",
+                "frames": [
+                  {
+                    "function": "load_overview",
+                    "file": "postgres.rs",
+                    "line": 123,
+                    "column": 9,
+                    "inApp": true
+                  }
+                ]
+              }
+            },
+            "serviceContext": {
+              "service": "sdkwork-cloudrouter-backend-api",
+              "serviceVersion": "0.4.20+735329851",
+              "environment": "production",
+              "instance": "7f3c8b7e-2e43-4e2a-9e5e-9c2a1d3f4b6a"
+            },
+            "correlation": {
+              "operationId": "datacenter.overview.retrieve",
+              "route": "/backend/v3/api/datacenter/overview",
+              "method": "GET",
+              "status": 500,
+              "apiSurface": "backend-api"
+            },
+            "evidence": {
+              "window": {
+                "from": "2026-12-22T06:47:24.000Z",
+                "to": "2026-12-22T06:47:25.000Z"
+              },
+              "events": [],
+              "includedCount": 0,
+              "omittedCount": 0
+            },
+            "redaction": {
+              "applied": true,
+              "policyVersion": "2026-12"
+            },
+            "provenance": {
+              "source": "log-store",
+              "generatedBy": "sdkwork-log-context/1.0",
+              "contentTrust": "untrusted-data"
+            },
+            "contentHash": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        "output": [
+          "invalid:contentHash"
+        ]
+      }
+    ]
+  }
+}

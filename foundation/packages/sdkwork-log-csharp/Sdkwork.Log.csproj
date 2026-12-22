@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Sdkwork.Log</RootNamespace>
+    <AssemblyName>Sdkwork.Log</AssemblyName>
+    <PackageId>Sdkwork.Log</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>SDKWork</Authors>
+    <Title>SDKWork Logs</Title>
+    <Description>Cross-language SDKWork logging primitives for .NET: canonical JSONL records, structured error fingerprints, redaction, canonical JSON, and diagnostic context-pack hashing and validation.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>sdkwork;logs;logging;canonical-json;redaction;diagnostics</PackageTags>
+    <PackageProjectUrl>https://github.com/sdkwork/sdkwork-log</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/sdkwork/sdkwork-log.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Canonical.cs" />
+    <Compile Include="ContextPacks.cs" />
+    <Compile Include="Errors.cs" />
+    <Compile Include="Records.cs" />
+    <Compile Include="Redaction.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>

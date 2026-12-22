@@ -1,0 +1,122 @@
+{
+  "version": "0.1.0",
+  "conventions": {
+    "rust": "snake_case functions",
+    "typescript": "camelCase exported functions",
+    "python": "snake_case functions",
+    "go": "PascalCase exported functions",
+    "java": "camelCase static methods",
+    "csharp": "PascalCase static methods",
+    "php": "camelCase static methods"
+  },
+  "operations": {
+    "redaction.is_sensitive_key": {
+      "rust": "is_sensitive_key",
+      "typescript": "isSensitiveKey",
+      "python": "is_sensitive_key",
+      "go": "IsSensitiveKey",
+      "java": "isSensitiveKey",
+      "csharp": "IsSensitiveKey",
+      "php": "isSensitiveKey"
+    },
+    "redaction.redact_text": {
+      "rust": "redact_text",
+      "typescript": "redactText",
+      "python": "redact_text",
+      "go": "RedactText",
+      "java": "redactText",
+      "csharp": "RedactText",
+      "php": "redactText"
+    },
+    "redaction.sanitize_attributes": {
+      "rust": "sanitize_attributes",
+      "typescript": "sanitizeAttributes",
+      "python": "sanitize_attributes",
+      "go": "SanitizeAttributes",
+      "java": "sanitizeAttributes",
+      "csharp": "SanitizeAttributes",
+      "php": "sanitizeAttributes"
+    },
+    "canonical.canonical_json": {
+      "rust": "canonical_json",
+      "typescript": "canonicalJson",
+      "python": "canonical_json",
+      "go": "CanonicalJSON",
+      "java": "canonicalJson",
+      "csharp": "CanonicalJson",
+      "php": "canonicalJson"
+    },
+    "canonical.sha256_hex": {
+      "rust": "sha256_hex",
+      "typescript": "sha256Hex",
+      "python": "sha256_hex",
+      "go": "SHA256Hex",
+      "java": "sha256Hex",
+      "csharp": "Sha256Hex",
+      "php": "sha256Hex"
+    },
+    "error.fingerprint": {
+      "rust": "fingerprint",
+      "typescript": "fingerprint",
+      "python": "fingerprint",
+      "go": "Fingerprint",
+      "java": "fingerprint",
+      "csharp": "Fingerprint",
+      "php": "fingerprint"
+    },
+    "error.build_error": {
+      "rust": "build_error",
+      "typescript": "buildError",
+      "python": "build_error",
+      "go": "BuildError",
+      "java": "buildError",
+      "csharp": "BuildError",
+      "php": "buildError"
+    },
+    "record.validate_record": {
+      "rust": "validate_record",
+      "typescript": "validateRecord",
+      "python": "validate_record",
+      "go": "ValidateRecord",
+      "java": "validateRecord",
+      "csharp": "ValidateRecord",
+      "php": "validateRecord"
+    },
+    "record.serialize_record": {
+      "rust": "serialize_record",
+      "typescript": "serializeRecord",
+      "python": "serialize_record",
+      "go": "SerializeRecord",
+      "java": "serializeRecord",
+      "csharp": "SerializeRecord",
+      "php": "serializeRecord"
+    },
+    "context_pack.finalize_context_pack": {
+      "rust": "finalize_context_pack",
+      "typescript": "finalizeContextPack",
+      "python": "finalize_context_pack",
+      "go": "FinalizeContextPack",
+      "java": "finalizeContextPack",
+      "csharp": "FinalizeContextPack",
+      "php": "finalizeContextPack"
+    },
+    "context_pack.verify_content_hash": {
+      "rust": "verify_content_hash",
+      "typescript": "verifyContentHash",
+      "python": "verify_content_hash",
+      "go": "VerifyContentHash",
+      "java": "verifyContentHash",
+      "csharp": "VerifyContentHash",
+      "php": "verifyContentHash"
+    },
+    "context_pack.validate_context_pack": {
+      "rust": "validate_context_pack",
+      "typescript": "validateContextPack",
+      "python": "validate_context_pack",
+      "go": "ValidateContextPack",
+      "java": "validateContextPack",
+      "csharp": "ValidateContextPack",
+      "php": "validateContextPack"
+    }
+  }
+}

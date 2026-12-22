@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["packages/sdkwork-log-rust"]
+
+[workspace.package]
+rust-version = "1.85"
+edition = "2021"
+version = "0.1.0"
+license = "MIT"
+authors = ["SDKWork"]
+repository = "https://github.com/sdkwork-ai/sdkwork-log"
+description = "SDKWork cross-language logging primitives"

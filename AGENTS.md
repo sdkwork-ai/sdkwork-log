@@ -29,6 +29,7 @@ This repository is a platform foundation module, not an SDKWork application root
 - `sdks/` — SDK family `sdkwork-log-backend-sdk` (generated TypeScript package `@sdkwork/log-backend-sdk`; regenerate via `pnpm sdk:generate:backend`).
 - `apps/sdkwork-log-pc/packages/` — reusable PC surfaces: `sdkwork-log-pc-request-log` (types/service/components) and `sdkwork-log-pc-admin-request-log` (admin management page, surface `backend-admin`).
 - `apps/sdkwork-log-h5/packages/` — reusable H5 surfaces: `sdkwork-log-h5-request-log`.
+- `foundation/` — embedded cross-language logging foundation library family (contract, shared fixtures, Rust/TypeScript/Python/Go/Java/C#/PHP packages); governed by `../sdkwork-specs/FOUNDATION_LIBRARY_SPEC.md` and `../sdkwork-specs/LOG_SPEC.md`.
 - `pnpm-workspace.yaml` — pnpm packages (SDK + frontend surfaces).
 
 ## Spec Resolution Order
@@ -50,6 +51,7 @@ This repository is a platform foundation module, not an SDKWork application root
 | List/search API | `../sdkwork-specs/PAGINATION_SPEC.md` |
 | Frontend surfaces (pc/h5/admin) | `../sdkwork-specs/TYPESCRIPT_CODE_SPEC.md`, `../sdkwork-specs/FRONTEND_CODE_SPEC.md`, `../sdkwork-specs/BACKEND_UI_SPEC.md` |
 | SDK regeneration | `../sdkwork-specs/SDK_SPEC.md`, `../sdkwork-specs/SDK_WORKSPACE_GENERATION_SPEC.md` |
+| Foundation logging library (`foundation/`) | `../sdkwork-specs/FOUNDATION_LIBRARY_SPEC.md`, `../sdkwork-specs/LOG_SPEC.md`, `foundation/README.md`, `foundation/specs/log.contract.json`, and the touched language code spec |
 | Verification | `../sdkwork-specs/TEST_SPEC.md`, `../sdkwork-specs/QUALITY_GATE_SPEC.md` |
 
 ## 定位
@@ -119,6 +121,14 @@ pnpm install
 pnpm typecheck
 ```
 
+Embedded foundation library verification:
+
+```bash
+cd foundation
+pnpm install --frozen-lockfile
+pnpm verify -- --require-all
+```
+
 ## Agent Execution Rules
 
 - Specs before memory; evidence before completion.
@@ -127,6 +137,7 @@ pnpm typecheck
 - Do not hand-edit `apis/backend-api/log/openapi.json` or `routes.manifest.json`; regenerate through the `materialize_*` ignored tests.
 - Do not hand-edit generated SDK output (`sdks/sdkwork-log-backend-sdk/.../generated/`); regenerate via `pnpm sdk:generate:backend` (input: the committed OpenAPI authority).
 - Body capture stores **redacted text only** (`DATABASE_SPEC.md` §18): sensitive field values are replaced with `[REDACTED]` before persistence.
+- Cross-language logging primitives under `foundation/` follow `foundation/specs/log.contract.json` and shared fixtures; change the contract/fixtures and all declared language packages together, never weaken a fixture.
 
 ## HTTP API Response Envelope
 

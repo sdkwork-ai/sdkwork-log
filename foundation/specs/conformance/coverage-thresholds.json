@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "description": "Minimum conformance coverage percent per declared language. A new foundation library starts at 100%.",
+  "thresholds": {
+    "rust": 100,
+    "typescript": 100,
+    "python": 100,
+    "go": 100,
+    "java": 100,
+    "csharp": 100,
+    "php": 100
+  }
+}

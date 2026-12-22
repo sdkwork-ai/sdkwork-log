@@ -1,0 +1,23 @@
+{
+  "name": "sdkwork/log-php",
+  "version": "0.1.0",
+  "description": "SDKWork cross-language logging primitives for PHP",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": "^8.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "Sdkwork\\Logs\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Sdkwork\\Logs\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "php tests/ConformanceTest.php"
+  }
+}

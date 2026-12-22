@@ -1,0 +1,52 @@
+{
+  "name": "sdkwork-log",
+  "version": "0.1.0",
+  "description": "Cross-language SDKWork logging primitives: canonical JSONL records, error/stack conversion, deterministic error fingerprints, redaction, and diagnostic context pack hashing/validation.",
+  "supportedLanguages": [
+    "rust",
+    "typescript",
+    "python",
+    "go",
+    "java",
+    "csharp",
+    "php"
+  ],
+  "semantics": {
+    "redaction.is_sensitive_key": "Lowercase the key and return true when it contains one of: password, passwd, secret, token, api_key, apikey, api-key, authorization, cookie, private_key, access_key, credential, verification_code, verificationcode, otp.",
+    "redaction.redact_text": "Case-insensitively replace Bearer followed by whitespace and a token from [A-Za-z0-9._~+/=-]+ with 'Bearer [REDACTED]'. Then case-insensitively replace assignments whose name is password, passwd, secret, token, api[_-]?key, cookie, verification[_-]?code, or otp followed by optional whitespace and : or = and optional whitespace and a value from [^\\s,;]+ with '<original name><original separator>[REDACTED]'. Other text is unchanged.",
+    "redaction.sanitize_attributes": "Recursively copy a JSON object or array. For object entries, a sensitive key maps to '[REDACTED]' regardless of value. Otherwise strings pass through redact_text, arrays preserve element order, objects recurse, and null/booleans/numbers are unchanged.",
+    "canonical.canonical_json": "Serialize JSON-compatible values as compact RFC 8785-compatible canonical JSON: object keys sorted lexicographically (UTF-16 code units as in RFC 8785), no insignificant whitespace, strings preserve non-ASCII characters, slash and HTML characters are not escaped, and only JSON-required quoting/control escapes are used. Fixtures use integers, strings, arrays, objects, booleans, and null; RFC 8785 applies for any other valid JSON value.",
+    "canonical.sha256_hex": "Lowercase hexadecimal SHA-256 of the UTF-8 encoding of text.",
+    "error.fingerprint": "Return 'v1:' + lowercase SHA-256 hex of canonical_json([code, type, operation_id or null, first_frame ? [first_frame.function or null, first_frame.file or null, first_frame.line or null] : null]). Treat missing first_frame fields as null.",
+    "error.build_error": "Return null unless parts is an object with non-empty string code, type, and message. Otherwise return an object with those three fields plus each present optional field stack, frames, causes, retryable, escaped, fatal. If fatal is true, force escaped to true. Compute fingerprint from code, type, operation_id and the first frame with inApp true, or the first frame when none is marked inApp, or null when frames is absent/empty. Unknown fields are ignored.",
+    "record.validate_record": "Return violation codes in this order. (1) For timestamp, level, message, service, serviceVersion, environment, instance, logger: missing, null, or empty/non-string => 'missing:<field>'. (2) If level is present and not ERROR/WARN/INFO/DEBUG/TRACE: 'invalid:level'. (3) If schemaVersion is present and not 'sdkwork.log.v1': 'invalid:schemaVersion'. (4) If level is WARN or ERROR and event is missing/empty: 'missing:event'. (5) If level is ERROR: missing/empty traceId => 'missing:traceId'; missing/not-object error => 'missing:error'; otherwise missing/empty string error.code, error.type, error.message => 'missing:error.code', 'missing:error.type', 'missing:error.message'; stack is valid only as a non-empty string or with error.stackState == 'unavailable' and non-empty string error.stackReason, else 'missing:error.stack'; error.fatal == true with error.escaped != true => 'invalid:error.fatal'. Return an empty array when valid.",
+    "record.serialize_record": "Return canonical_json(record) followed by one LF character.",
+    "context_pack.finalize_context_pack": "Return a new object equal to pack plus contentHash = 'sha256:' + sha256_hex(canonical_json(pack without contentHash and generatedAt)). Pack must be a JSON object.",
+    "context_pack.verify_content_hash": "Return true only when pack is an object, contentHash is the expected 'sha256:' + hash string for the pack with contentHash and generatedAt removed, and that hash matches. Otherwise false.",
+    "context_pack.validate_context_pack": "Return violation codes in this order. (1) Required top-level fields schemaVersion, generatedAt, profile, budget, traceId, incident, serviceContext, correlation, evidence, redaction, provenance, contentHash: missing/null => 'missing:<field>'. (2) schemaVersion present and not 'sdkwork.log-context.v1' => 'invalid:schemaVersion'. (3) profile present and not compact/standard/deep/custom => 'invalid:profile'. (4) redaction present and (not object or applied not true) => 'invalid:redaction.applied'. (5) provenance present and (not object or contentTrust != 'untrusted-data') => 'invalid:provenance.contentTrust'. (6) budget present and (not object, missing numeric maxTokens/estimatedTokens, or estimatedTokens > maxTokens) => 'invalid:budget'. (7) contentHash present and verify_content_hash(pack) is false => 'invalid:contentHash'. Return an empty array when valid."
+  },
+  "modules": {
+    "redaction": {
+      "is_sensitive_key": "Return true when the key is sensitive per semantics.",
+      "redact_text": "Mask bearer tokens and secret-like assignments.",
+      "sanitize_attributes": "Recursively redact sensitive keys and string values."
+    },
+    "canonical": {
+      "canonical_json": "Return compact RFC 8785-compatible canonical JSON.",
+      "sha256_hex": "Return lowercase SHA-256 hex of UTF-8 text."
+    },
+    "error": {
+      "fingerprint": "Compute the v1 deterministic error fingerprint.",
+      "build_error": "Build a canonical error object from parts or return null."
+    },
+    "record": {
+      "validate_record": "Return ordered canonical record violation codes.",
+      "serialize_record": "Return one JSONL record without a trailing extra newline."
+    },
+    "context_pack": {
+      "finalize_context_pack": "Return a pack with contentHash.",
+      "verify_content_hash": "Verify a pack contentHash.",
+      "validate_context_pack": "Return ordered context-pack violation codes."
+    }
+  }
+}

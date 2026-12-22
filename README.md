@@ -15,6 +15,24 @@ SDKWork **独立请求日志基础模块**（platform / logging）。框架无�
 - `apps/sdkwork-log-pc/packages/`：可复用 PC 面 —— `@sdkwork/log-pc-request-log`（类型/服务/组件）、`@sdkwork/log-pc-admin-request-log`（管理端页面，surface `backend-admin`，含 i18n）。
 - `apps/sdkwork-log-h5/packages/`：可复用 H5 面 —— `@sdkwork/log-h5-request-log`。
 
+## 基础日志库（foundation/）
+
+本仓库内嵌跨语言 logging 基础库家族 [`foundation/`](foundation/README.md)，作为
+`FOUNDATION_LIBRARY_SPEC.md` 与 `LOG_SPEC.md` 的首个嵌入式落地：
+
+- 契约：`foundation/specs/log.contract.json`
+- 共享夹具：`foundation/specs/conformance/fixtures.json`
+- 语言包：Rust、TypeScript（`@sdkwork/log`）、Python（`sdkwork_log`）、Go、Java、C#（`Sdkwork.Log`）、PHP（`sdkwork/log-php`）
+- 能力：canonical JSONL 日志记录校验/序列化、结构化错误与 `v1:` 指纹、脱敏、canonical JSON/SHA-256、诊断上下文包 `contentHash` / 校验
+
+验证：
+
+```bash
+cd foundation
+pnpm install --frozen-lockfile
+pnpm verify -- --require-all
+```
+
 ## 记录内容（一条请求一行）
 
 | 字段 | 来源 | 说明 |

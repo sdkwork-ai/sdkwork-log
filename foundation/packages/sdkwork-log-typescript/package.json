@@ -1,0 +1,57 @@
+{
+  "name": "@sdkwork/log",
+  "version": "0.1.0",
+  "description": "SDKWork cross-language logging primitives for TypeScript",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js",
+      "default": "./dist/src/index.js"
+    },
+    "./redaction": {
+      "types": "./dist/src/redaction.d.ts",
+      "import": "./dist/src/redaction.js",
+      "default": "./dist/src/redaction.js"
+    },
+    "./canonical": {
+      "types": "./dist/src/canonical.d.ts",
+      "import": "./dist/src/canonical.js",
+      "default": "./dist/src/canonical.js"
+    },
+    "./error": {
+      "types": "./dist/src/error.d.ts",
+      "import": "./dist/src/error.js",
+      "default": "./dist/src/error.js"
+    },
+    "./record": {
+      "types": "./dist/src/record.d.ts",
+      "import": "./dist/src/record.js",
+      "default": "./dist/src/record.js"
+    },
+    "./context_pack": {
+      "types": "./dist/src/context_pack.d.ts",
+      "import": "./dist/src/context_pack.js",
+      "default": "./dist/src/context_pack.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "pnpm build && node --test dist/tests/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "typescript": "^5.9.3"
+  }
+}
