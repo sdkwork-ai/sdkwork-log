@@ -69,18 +69,15 @@ async fn ensure_sqlite_organization_scope(pool: &sqlx::SqlitePool) -> Result<(),
     .fetch_one(pool)
     .await?;
     if has_organization_id == 0 {
+        // SQLite fills existing rows with the sentinel default when adding a
+        // NOT NULL column with a constant default, so no nullable backfill is
+        // needed and the task-time query never matches NULL scope rows.
         sqlx::query(
             "ALTER TABLE log_request ADD COLUMN organization_id TEXT NOT NULL DEFAULT '0'",
         )
         .execute(pool)
         .await?;
     }
-    sqlx::query(
-        "UPDATE log_request SET organization_id = '0' \
-         WHERE organization_id IS NULL OR organization_id = ''",
-    )
-    .execute(pool)
-    .await?;
     sqlx::query(
         "CREATE INDEX IF NOT EXISTS idx_log_request_tenant_org \
          ON log_request (tenant_id, organization_id)",

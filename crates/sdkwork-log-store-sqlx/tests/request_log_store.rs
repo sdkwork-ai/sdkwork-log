@@ -658,6 +658,41 @@ async fn get_by_id_round_trips_full_input_and_output_bodies() {
 }
 
 #[tokio::test]
+async fn payload_rows_keep_tenant_and_organization_scope() {
+    let pool = test_pool().await;
+    let store = SqlxRequestLogStore::new_sqlite(pool.clone());
+    let mut saved = record("trace-scope", "req-scope", 200);
+    saved.tenant_id = Some("100001".to_owned());
+    saved.organization_id = Some("800".to_owned());
+    store.save(saved).await.expect("save");
+
+    let listed = store
+        .list(RequestLogListQuery::default().with_request_id("req-scope"))
+        .await
+        .expect("list");
+    let id = listed.items[0].id.clone();
+    let scope: (Option<String>, String) = sqlx::query_as(
+        "SELECT tenant_id, organization_id FROM log_request_payload WHERE request_log_id = ?",
+    )
+    .bind(&id)
+    .fetch_one(&pool)
+    .await
+    .expect("payload scope row");
+    assert_eq!(Some("100001".to_owned()), scope.0);
+    assert_eq!("800", scope.1);
+
+    let fetched = store
+        .get_by_id(&id)
+        .await
+        .expect("get")
+        .expect("row exists");
+    assert_eq!(
+        Some("{\"prompt\":\"hi\",\"secret\":\"[REDACTED]\"}".to_owned()),
+        fetched.record.request_body
+    );
+}
+
+#[tokio::test]
 async fn get_by_id_returns_none_for_unknown_id() {
     let store = SqlxRequestLogStore::new_sqlite(test_pool().await);
     store.save(record("trace-1", "req-1", 200)).await.expect("save");

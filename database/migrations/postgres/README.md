@@ -14,7 +14,8 @@ Applied history:
   (`client_ip_hash`, `client_ip_masked`; raw IPs are never persisted per
   `DATABASE_SPEC.md` §18). Baseline DDL updated in lockstep (contract 1.2.0).
 - `0005_log_request_payload.up.sql` — add the `log_request_payload` side table
-  and backfill existing redacted request/response bodies. List/aggregate queries
+  (tenant/organization scoped with the server-resolved login scope) and backfill
+  existing redacted request/response bodies. List/aggregate queries
   keep scanning only the narrow `log_request` row; the single-row detail read
   joins the payload table. Legacy body columns remain during the dual-write
   compatibility window.
