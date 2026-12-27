@@ -7,6 +7,12 @@
       "owner": "log-platform",
       "compliance_level": "L2",
       "lifecycle_status": "active"
+    },
+    {
+      "table_name": "log_request_payload",
+      "owner": "log-platform",
+      "compliance_level": "L2",
+      "lifecycle_status": "active"
     }
   ]
 }

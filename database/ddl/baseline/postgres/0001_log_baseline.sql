@@ -69,6 +69,18 @@ CREATE INDEX IF NOT EXISTS idx_log_request_tenant_org
 CREATE INDEX IF NOT EXISTS idx_log_request_expires
     ON log_request (expires_at);
 
+-- Payload side table for the potentially large redacted request/response
+-- bodies. The list query never joins this table; only the single-row detail
+-- read joins it. `request_body`/`response_body` on `log_request` remain during
+-- the expand/dual-write compatibility window and are read only via the
+-- fallback migration backfill. See migration 0005_log_request_payload.
+CREATE TABLE IF NOT EXISTS log_request_payload (
+    request_log_id TEXT PRIMARY KEY NOT NULL,
+    request_body TEXT,
+    response_body TEXT,
+    created_at BIGINT NOT NULL DEFAULT 0
+);
+
 -- folded migration: migrations/postgres/0001_log_request_body.up.sql
 -- sdkwork:migration
 -- id: 0001_log_request_body

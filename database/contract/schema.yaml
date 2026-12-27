@@ -12,3 +12,6 @@ tables:
   - name: log_request
     lifecycle_status: active
     owner: log-platform
+  - name: log_request_payload
+    lifecycle_status: active
+    owner: log-platform

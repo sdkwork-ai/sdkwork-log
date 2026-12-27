@@ -69,6 +69,11 @@ impl RequestLogStore for SqlxRequestLogStore {
         match &self.pool {
             #[cfg(feature = "sqlite")]
             LogStorePool::Sqlite(pool) => {
+                let mut tx = pool.begin().await.map_err(|error| {
+                    RequestLogStoreError::dependency(format!(
+                        "sqlite request log transaction: {error}"
+                    ))
+                })?;
                 sqlx::query(
                     "INSERT INTO log_request \
                      (id, trace_id, request_id, tenant_id, user_id, user_name, api_surface, path, \
@@ -104,14 +109,42 @@ impl RequestLogStore for SqlxRequestLogStore {
                 .bind(now)
                 .bind(expires_at)
                 .bind(&record.organization_id)
-                .execute(pool)
+                .execute(&mut *tx)
                 .await
                 .map_err(|error| {
                     RequestLogStoreError::dependency(format!("sqlite request log store: {error}"))
                 })?;
+                if record.request_body.is_some() || record.response_body.is_some() {
+                    sqlx::query(
+                        "INSERT INTO log_request_payload \
+                         (request_log_id, request_body, response_body, created_at) \
+                         VALUES (?, ?, ?, ?)",
+                    )
+                    .bind(&id)
+                    .bind(&record.request_body)
+                    .bind(&record.response_body)
+                    .bind(now)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|error| {
+                        RequestLogStoreError::dependency(format!(
+                            "sqlite request log payload store: {error}"
+                        ))
+                    })?;
+                }
+                tx.commit().await.map_err(|error| {
+                    RequestLogStoreError::dependency(format!(
+                        "sqlite request log commit: {error}"
+                    ))
+                })?;
             }
             #[cfg(feature = "postgres")]
             LogStorePool::Postgres(pool) => {
+                let mut tx = pool.begin().await.map_err(|error| {
+                    RequestLogStoreError::dependency(format!(
+                        "postgres request log transaction: {error}"
+                    ))
+                })?;
                 sqlx::query(
                     "INSERT INTO log_request \
                      (id, trace_id, request_id, tenant_id, user_id, user_name, api_surface, path, \
@@ -148,11 +181,34 @@ impl RequestLogStore for SqlxRequestLogStore {
                 .bind(now)
                 .bind(expires_at)
                 .bind(&record.organization_id)
-                .execute(pool)
+                .execute(&mut *tx)
                 .await
                 .map_err(|error| {
                     RequestLogStoreError::dependency(format!(
                         "postgres request log store: {error}"
+                    ))
+                })?;
+                if record.request_body.is_some() || record.response_body.is_some() {
+                    sqlx::query(
+                        "INSERT INTO log_request_payload \
+                         (request_log_id, request_body, response_body, created_at) \
+                         VALUES ($1, $2, $3, $4)",
+                    )
+                    .bind(&id)
+                    .bind(&record.request_body)
+                    .bind(&record.response_body)
+                    .bind(now)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|error| {
+                        RequestLogStoreError::dependency(format!(
+                            "postgres request log payload store: {error}"
+                        ))
+                    })?;
+                }
+                tx.commit().await.map_err(|error| {
+                    RequestLogStoreError::dependency(format!(
+                        "postgres request log commit: {error}"
                     ))
                 })?;
             }
@@ -220,7 +276,7 @@ impl RequestLogStore for SqlxRequestLogStore {
             #[cfg(feature = "sqlite")]
             LogStorePool::Sqlite(pool) => {
                 let mut select = sqlx::QueryBuilder::<sqlx::Sqlite>::new(FULL_SELECT_COLUMNS);
-                select.push(" WHERE id = ").push_bind(id);
+                select.push(" WHERE l.id = ").push_bind(id);
                 let row: Option<LogRow> = select
                     .build_query_as()
                     .fetch_optional(pool)
@@ -235,7 +291,7 @@ impl RequestLogStore for SqlxRequestLogStore {
             #[cfg(feature = "postgres")]
             LogStorePool::Postgres(pool) => {
                 let mut select = sqlx::QueryBuilder::<sqlx::Postgres>::new(FULL_SELECT_COLUMNS);
-                select.push(" WHERE id = ").push_bind(id);
+                select.push(" WHERE l.id = ").push_bind(id);
                 let row: Option<LogRow> = select
                     .build_query_as()
                     .fetch_optional(pool)
@@ -324,12 +380,13 @@ const LIST_SELECT_COLUMNS: &str = "SELECT id, trace_id, request_id, tenant_id, u
      created_at, expires_at, organization_id \
      FROM log_request";
 
-const FULL_SELECT_COLUMNS: &str = "SELECT id, trace_id, request_id, tenant_id, user_id, \
-     user_name, api_surface, path, method, operation_id, service, environment, auth_mode, \
-     status_code, duration_ms, error_code, failed_stage, query_params, request_headers, \
-     client_ip_hash, client_ip_masked, request_body, response_body, created_at, expires_at, \
-     organization_id \
-     FROM log_request";
+const FULL_SELECT_COLUMNS: &str = "SELECT l.id, l.trace_id, l.request_id, l.tenant_id, \
+     l.organization_id, l.user_id, l.user_name, l.api_surface, l.path, l.method, \
+     l.operation_id, l.service, l.environment, l.auth_mode, l.status_code, l.duration_ms, \
+     l.error_code, l.failed_stage, l.query_params, l.request_headers, l.client_ip_hash, \
+     l.client_ip_masked, p.request_body, p.response_body, l.created_at, l.expires_at \
+     FROM log_request l \
+     LEFT JOIN log_request_payload p ON p.request_log_id = l.id";
 
 /// Strict keyset seek shared by both engines: everything ordered strictly after
 /// `(created_at DESC, id DESC)`.

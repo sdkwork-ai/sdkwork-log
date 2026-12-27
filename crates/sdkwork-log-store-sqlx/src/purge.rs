@@ -43,27 +43,53 @@ impl ThrottledPurge {
         }
         let result: Result<(), sqlx::Error> = match &self.pool {
             #[cfg(feature = "sqlite")]
-            LogStorePool::Sqlite(pool) => {
+            LogStorePool::Sqlite(pool) => async {
+                let mut tx = pool.begin().await?;
+                sqlx::query(
+                    "DELETE FROM log_request_payload \
+                     WHERE request_log_id IN ( \
+                         SELECT id FROM log_request \
+                         WHERE expires_at IS NOT NULL AND expires_at <= ? \
+                     )",
+                )
+                .bind(now)
+                .execute(&mut *tx)
+                .await?;
                 sqlx::query(
                     "DELETE FROM log_request \
                      WHERE expires_at IS NOT NULL AND expires_at <= ?",
                 )
                 .bind(now)
-                .execute(pool)
-                .await
-                .map(|_| ())
+                .execute(&mut *tx)
+                .await?;
+                tx.commit().await?;
+                Ok(())
             }
+            .await,
             #[cfg(feature = "postgres")]
-            LogStorePool::Postgres(pool) => {
+            LogStorePool::Postgres(pool) => async {
+                let mut tx = pool.begin().await?;
+                sqlx::query(
+                    "DELETE FROM log_request_payload \
+                     WHERE request_log_id IN ( \
+                         SELECT id FROM log_request \
+                         WHERE expires_at IS NOT NULL AND expires_at <= $1 \
+                     )",
+                )
+                .bind(now)
+                .execute(&mut *tx)
+                .await?;
                 sqlx::query(
                     "DELETE FROM log_request \
                      WHERE expires_at IS NOT NULL AND expires_at <= $1",
                 )
                 .bind(now)
-                .execute(pool)
-                .await
-                .map(|_| ())
+                .execute(&mut *tx)
+                .await?;
+                tx.commit().await?;
+                Ok(())
             }
+            .await,
         };
         if let Err(error) = result {
             tracing::debug!(%error, "request log purge failed (best-effort)");
