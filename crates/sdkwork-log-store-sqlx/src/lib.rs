@@ -53,5 +53,39 @@ pub async fn connect_sqlite(
         .ok_or_else(|| sqlx::Error::Configuration("expected sqlite pool".into()))?;
 
     sqlx::migrate!("./migrations").run(&pool).await?;
+    ensure_sqlite_organization_scope(&pool).await?;
     Ok(pool)
+}
+
+/// Legacy local SQLite stores created before organization login scope may have
+/// `log_request` without `organization_id`. Add the NOT NULL sentinel column
+/// and its tenant/organization index in place; fresh stores already have both
+/// from 001/004.
+#[cfg(feature = "sqlite")]
+async fn ensure_sqlite_organization_scope(pool: &sqlx::SqlitePool) -> Result<(), sqlx::Error> {
+    let has_organization_id: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM pragma_table_info('log_request') WHERE name = 'organization_id'",
+    )
+    .fetch_one(pool)
+    .await?;
+    if has_organization_id == 0 {
+        sqlx::query(
+            "ALTER TABLE log_request ADD COLUMN organization_id TEXT NOT NULL DEFAULT '0'",
+        )
+        .execute(pool)
+        .await?;
+    }
+    sqlx::query(
+        "UPDATE log_request SET organization_id = '0' \
+         WHERE organization_id IS NULL OR organization_id = ''",
+    )
+    .execute(pool)
+    .await?;
+    sqlx::query(
+        "CREATE INDEX IF NOT EXISTS idx_log_request_tenant_org \
+         ON log_request (tenant_id, organization_id)",
+    )
+    .execute(pool)
+    .await?;
+    Ok(())
 }

@@ -117,10 +117,12 @@ impl RequestLogStore for SqlxRequestLogStore {
                 if record.request_body.is_some() || record.response_body.is_some() {
                     sqlx::query(
                         "INSERT INTO log_request_payload \
-                         (request_log_id, request_body, response_body, created_at) \
-                         VALUES (?, ?, ?, ?)",
+                         (request_log_id, tenant_id, organization_id, request_body, response_body, created_at) \
+                         VALUES (?, ?, ?, ?, ?, ?)",
                     )
                     .bind(&id)
+                    .bind(&record.tenant_id)
+                    .bind(record.organization_id.as_deref().unwrap_or("0"))
                     .bind(&record.request_body)
                     .bind(&record.response_body)
                     .bind(now)
@@ -191,10 +193,12 @@ impl RequestLogStore for SqlxRequestLogStore {
                 if record.request_body.is_some() || record.response_body.is_some() {
                     sqlx::query(
                         "INSERT INTO log_request_payload \
-                         (request_log_id, request_body, response_body, created_at) \
-                         VALUES ($1, $2, $3, $4)",
+                         (request_log_id, tenant_id, organization_id, request_body, response_body, created_at) \
+                         VALUES ($1, $2, $3, $4, $5, $6)",
                     )
                     .bind(&id)
+                    .bind(&record.tenant_id)
+                    .bind(record.organization_id.as_deref().unwrap_or("0"))
                     .bind(&record.request_body)
                     .bind(&record.response_body)
                     .bind(now)
@@ -386,7 +390,10 @@ const FULL_SELECT_COLUMNS: &str = "SELECT l.id, l.trace_id, l.request_id, l.tena
      l.error_code, l.failed_stage, l.query_params, l.request_headers, l.client_ip_hash, \
      l.client_ip_masked, p.request_body, p.response_body, l.created_at, l.expires_at \
      FROM log_request l \
-     LEFT JOIN log_request_payload p ON p.request_log_id = l.id";
+     LEFT JOIN log_request_payload p \
+       ON p.request_log_id = l.id \
+      AND p.organization_id = l.organization_id \
+      AND COALESCE(p.tenant_id, '') = COALESCE(l.tenant_id, '')";
 
 /// Strict keyset seek shared by both engines: everything ordered strictly after
 /// `(created_at DESC, id DESC)`.
