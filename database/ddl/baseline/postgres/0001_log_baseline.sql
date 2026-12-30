@@ -86,7 +86,7 @@ CREATE TABLE IF NOT EXISTS log_request_payload (
 CREATE INDEX IF NOT EXISTS idx_log_request_payload_tenant_org
     ON log_request_payload (tenant_id, organization_id);
 
--- folded migration: migrations/postgres/0001_log_request_body.up.sql
+-- baseline legacy block: migrations/postgres/0001_log_request_body.up.sql
 -- sdkwork:migration
 -- id: 0001_log_request_body
 -- engine: postgres
