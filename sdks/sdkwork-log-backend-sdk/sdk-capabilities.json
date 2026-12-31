@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:4848660cbc3d1b64f958348bc6e6df8e7880051668693acb4e572f45f4c2a36d",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-log-backend-sdk",
+  "sdkName": "sdkwork-log-backend-sdk",
+  "title": "SDKWork Log backend API SDK",
+  "sdkOwner": "sdkwork-log",
+  "apiAuthority": "sdkwork-log.backend-api",
+  "apiPrefix": "/backend/v3/api",
+  "surface": "backend-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/log-backend-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/log-backend-sdk",
+      "transportPackageName": "sdkwork-log-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-log-backend-sdk-typescript",
+      "generatedOutput": "sdkwork-log-backend-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-log-backend-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/log-backend-sdk",
+      "status": "materialized",
+      "version": null
+    }
+  ],
+  "resources": [
+    {
+      "name": "log.requestLogs",
+      "tag": "log",
+      "operations": [
+        {
+          "operationId": "requestLogs.list",
+          "callPath": "log.requestLogs.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/log/request_logs",
+          "auth": "dual-token",
+          "summary": "requestLogs.list"
+        },
+        {
+          "operationId": "requestLogs.retrieve",
+          "callPath": "log.requestLogs.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/log/request_logs/{id}",
+          "auth": "dual-token",
+          "summary": "requestLogs.retrieve"
+        }
+      ]
+    },
+    {
+      "name": "log.requestLogs.statusSummary",
+      "tag": "log",
+      "operations": [
+        {
+          "operationId": "requestLogs.statusSummary.retrieve",
+          "callPath": "log.requestLogs.statusSummary.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/log/request_logs/status_summary",
+          "auth": "dual-token",
+          "summary": "requestLogs.statusSummary.retrieve"
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/log-backend-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-log-backend-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": "node sdks/sdkwork-log-backend-sdk/bin/generate-sdk.mjs",
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
