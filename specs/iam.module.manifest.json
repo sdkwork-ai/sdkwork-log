@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.iam.module",
+  "moduleId": "log",
+  "catalogVersion": "1.0.0",
+  "domain": "log",
+  "owner": "sdkwork-log",
+  "displayName": "SDKWork Log Foundation",
+  "permissions": {
+    "catalog": [
+      {
+        "code": "log.tenant.read",
+        "name": "Read request logs for the authenticated tenant",
+        "resource": "log.tenant",
+        "action": "read",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementCode": null
+      },
+      {
+        "code": "log.platform.read",
+        "name": "Read request logs platform-wide (cross-tenant)",
+        "resource": "log.platform",
+        "action": "read",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementCode": null
+      }
+    ],
+    "openapiAuthorities": [
+      "log-backend-api"
+    ]
+  },
+  "roles": {
+    "domainStandardRoles": [],
+    "roleGrantExtensions": [],
+    "roleExclusions": []
+  },
+  "directory": {
+    "organizationTemplates": [],
+    "departmentTemplates": [],
+    "positionTemplates": [],
+    "membershipTemplates": []
+  },
+  "policyConditions": {
+    "supportedAttributes": []
+  },
+  "oauthScopeMappings": [],
+  "dependencies": {
+    "requiresModules": [
+      "iam-kernel"
+    ]
+  }
+}
